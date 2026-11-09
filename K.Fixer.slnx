@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/K.Fixer.Api/K.Fixer.Api.csproj" />
+    <Project Path="src/K.Fixer.Domain/K.Fixer.Domain.csproj" />
+    <Project Path="src/K.Fixer.Persistence/K.Fixer.Persistence.csproj" />
+    <Project Path="src/K.Fixer.Seed/K.Fixer.Seed.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/K.Fixer.Api.Tests/K.Fixer.Api.Tests.csproj" />
+    <Project Path="tests/K.Fixer.Domain.Tests/K.Fixer.Domain.Tests.csproj" />
+  </Folder>
+</Solution>

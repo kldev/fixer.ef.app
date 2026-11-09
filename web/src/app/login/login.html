@@ -1,0 +1,53 @@
+<main class="login-wrapper">
+  <form class="login" [formRoot]="form" appForm>
+    <section class="title">
+      <h1 class="welcome">Welcome to</h1>
+      WeFix
+      <p class="hint">Maintenance requests for residential buildings</p>
+    </section>
+
+    <div class="login-group">
+      <clr-input-container>
+        <label>E-mail or user name</label>
+        <input
+          clrInput
+          type="text"
+          [formField]="form.username"
+          autocomplete="username"
+          placeholder="you@company.com"
+        />
+        <clr-control-error>{{ fieldError(form.username) }}</clr-control-error>
+      </clr-input-container>
+
+      <clr-password-container>
+        <label>Password</label>
+        <input clrPassword [formField]="form.password" autocomplete="current-password" />
+        <clr-control-error>{{ fieldError(form.password) }}</clr-control-error>
+      </clr-password-container>
+
+      <app-error-alert [message]="formError(form) ?? demo.error()" />
+
+      <button type="submit" class="btn btn-primary" [clrLoading]="form().submitting()">
+        Sign in
+      </button>
+
+      @if (demoButtons().length > 0) {
+        <section class="demo-sign-in" aria-labelledby="demo-heading">
+          <h2 id="demo-heading">Demo - sign in without a password as</h2>
+          @for (button of demoButtons(); track button.role) {
+            <button
+              type="button"
+              class="btn btn-outline btn-block"
+              [disabled]="demo.busy()"
+              [clrLoading]="demo.busy() && demoRole() === button.role"
+              (click)="signInAs(button.role)"
+            >
+              {{ button.label }}
+              <span class="demo-account">{{ button.who }}</span>
+            </button>
+          }
+        </section>
+      }
+    </div>
+  </form>
+</main>

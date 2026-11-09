@@ -1,0 +1,20 @@
+**/bin/
+**/obj/
+**/TestResults/
+**/publish/
+.git/
+.husky/
+.idea/
+.vs/
+.vscode/
+*.user
+*.DotSettings.user
+.env
+.env.*
+**/appsettings.Development.json
+docker-compose.override.yml
+tests/
+# Angular client: dependencies installed and wwwroot built inside the image
+web/node_modules/
+web/.angular/
+**/wwwroot/

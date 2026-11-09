@@ -1,0 +1,89 @@
+<div class="page-header">
+  @if (heading()) {
+    <h3>{{ heading() }}</h3>
+  }
+  <div class="filters">
+    <app-search-box label="Name or address" (search)="search.set($event)" />
+    <button type="button" class="btn btn-primary" (click)="openAdd()">Add building</button>
+  </div>
+</div>
+
+<app-error-alert [message]="list.error()" />
+
+<clr-datagrid [clrDgLoading]="list.loading()" (clrDgRefresh)="list.refresh($event)">
+  <clr-dg-column>Name</clr-dg-column>
+  <clr-dg-column>Address</clr-dg-column>
+  <clr-dg-column>Status</clr-dg-column>
+  <clr-dg-column>Added</clr-dg-column>
+  <clr-dg-column></clr-dg-column>
+
+  @for (b of list.items(); track b.buildingId) {
+    <clr-dg-row [clrDgItem]="b">
+      <clr-dg-cell>{{ b.name }}</clr-dg-cell>
+      <clr-dg-cell>{{ b.address }}</clr-dg-cell>
+      <clr-dg-cell>
+        @if (b.isActive) {
+          <span class="label label-success">Active</span>
+        } @else {
+          <span class="label">Inactive</span>
+        }
+      </clr-dg-cell>
+      <clr-dg-cell>{{ b.createdAt | date: 'mediumDate' }}</clr-dg-cell>
+      <clr-dg-cell>
+        <button
+          type="button"
+          class="btn btn-sm btn-link"
+          [attr.aria-label]="'Edit ' + b.name"
+          (click)="openEdit(b)"
+        >
+          Edit
+        </button>
+      </clr-dg-cell>
+    </clr-dg-row>
+  }
+
+  <clr-dg-placeholder>No buildings match.</clr-dg-placeholder>
+
+  <clr-dg-footer>
+    <clr-dg-pagination
+      #pagination
+      [clrDgPage]="list.page()"
+      [clrDgPageSize]="list.pageSize()"
+      [clrDgTotalItems]="list.total()"
+    >
+      <clr-dg-page-size [clrPageSizeOptions]="pageSizes">Per page</clr-dg-page-size>
+      {{ pagination.firstItem + 1 }} - {{ pagination.lastItem + 1 }} of {{ list.total() }}
+    </clr-dg-pagination>
+  </clr-dg-footer>
+</clr-datagrid>
+
+<clr-modal [clrModalOpen]="dialogOpen()" (clrModalOpenChange)="dialogOpen.set($event)">
+  <h3 class="modal-title">{{ editing() ? 'Edit building' : 'Add a building' }}</h3>
+  <div class="modal-body">
+    <form [formRoot]="form" appForm id="building-form">
+      <clr-input-container>
+        <label>Name</label>
+        <input clrInput [formField]="form.name" />
+        <clr-control-helper>Unique within the company.</clr-control-helper>
+        <clr-control-error>{{ fieldError(form.name) }}</clr-control-error>
+      </clr-input-container>
+      <clr-input-container>
+        <label>Address</label>
+        <input clrInput [formField]="form.address" />
+        <clr-control-error>{{ fieldError(form.address) }}</clr-control-error>
+      </clr-input-container>
+    </form>
+    <app-error-alert [message]="formError(form)" />
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-outline" (click)="dialogOpen.set(false)">Cancel</button>
+    <button
+      type="submit"
+      form="building-form"
+      class="btn btn-primary"
+      [clrLoading]="form().submitting()"
+    >
+      {{ editing() ? 'Save' : 'Add' }}
+    </button>
+  </div>
+</clr-modal>

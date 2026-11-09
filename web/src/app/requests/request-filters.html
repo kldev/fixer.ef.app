@@ -1,0 +1,90 @@
+<div class="request-filters" role="search" aria-label="Filter requests">
+  <clr-input-container>
+    <label>Search</label>
+    <input
+      clrInput
+      type="search"
+      placeholder="Title, building, person..."
+      [formField]="filters.search"
+    />
+  </clr-input-container>
+
+  <clr-select-container>
+    <label>Status</label>
+    <select clrSelect [formField]="filters.status">
+      <option value="">Any</option>
+      @for (s of statuses; track s) {
+        <option [value]="s">{{ s | humanize }}</option>
+      }
+    </select>
+  </clr-select-container>
+
+  <clr-select-container>
+    <label>Priority</label>
+    <select clrSelect [formField]="filters.priority">
+      <option value="">Any</option>
+      @for (p of priorities; track p) {
+        <option [value]="p">{{ p }}</option>
+      }
+    </select>
+  </clr-select-container>
+
+  @if (buildings(); as options) {
+    <clr-select-container>
+      <label>Building</label>
+      <select clrSelect [formField]="filters.buildingId">
+        <option value="">Any</option>
+        @for (o of options; track o.id) {
+          <option [value]="o.id">{{ o.name }}</option>
+        }
+      </select>
+    </clr-select-container>
+  }
+
+  @if (technicians(); as options) {
+    <clr-select-container>
+      <label>Technician</label>
+      <select clrSelect [formField]="filters.technicianId">
+        <option value="">Anyone</option>
+        @for (o of options; track o.id) {
+          <option [value]="o.id">{{ o.name }}</option>
+        }
+      </select>
+    </clr-select-container>
+
+    <clr-select-container>
+      <label>Assignment</label>
+      <select clrSelect [formField]="filters.assignment">
+        <option value="">Any</option>
+        <option value="assigned">Assigned</option>
+        <option value="unassigned">Not assigned</option>
+      </select>
+    </clr-select-container>
+  }
+
+  <clr-input-container>
+    <label>Reported from</label>
+    <input clrInput type="date" [formField]="filters.from" />
+  </clr-input-container>
+
+  <clr-input-container>
+    <label>Reported to</label>
+    <input clrInput type="date" [formField]="filters.to" />
+  </clr-input-container>
+
+  <clr-select-container>
+    <label>Order</label>
+    <select clrSelect [formField]="filters.sort">
+      <option value="">Newest first</option>
+      @for (o of sortOptions; track o.value) {
+        <option [value]="o.value">{{ o.label }}</option>
+      }
+    </select>
+  </clr-select-container>
+
+  @if (anyFilter()) {
+    <button type="button" class="btn btn-link btn-sm clear-filters" (click)="clear()">
+      Clear filters
+    </button>
+  }
+</div>

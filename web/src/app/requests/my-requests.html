@@ -1,0 +1,54 @@
+<div class="page-header">
+  <h2>My requests</h2>
+  <a routerLink="/my-requests/new" class="btn btn-primary">Report a problem</a>
+</div>
+<app-request-filters (changed)="filters.set($event)" />
+
+<app-error-alert [message]="list.error()" />
+
+<clr-datagrid [clrDgLoading]="list.loading()" (clrDgRefresh)="list.refresh($event)">
+  <clr-dg-column>Title</clr-dg-column>
+  <clr-dg-column>Building</clr-dg-column>
+  <clr-dg-column>Status</clr-dg-column>
+  <clr-dg-column>Priority</clr-dg-column>
+  <clr-dg-column>Reported</clr-dg-column>
+  <clr-dg-column>Completed</clr-dg-column>
+
+  @for (r of list.items(); track r.requestId) {
+    <clr-dg-row [clrDgItem]="r">
+      <clr-dg-cell
+        ><a [routerLink]="['/my-requests', r.requestId]">{{ r.title }}</a></clr-dg-cell
+      >
+      <clr-dg-cell>{{ r.buildingName }}</clr-dg-cell>
+      <clr-dg-cell
+        ><span [class]="r.status | labelClass">{{ r.status | humanize }}</span></clr-dg-cell
+      >
+      <clr-dg-cell
+        ><span [class]="r.priority | labelClass">{{ r.priority }}</span></clr-dg-cell
+      >
+      <clr-dg-cell>{{ r.createdAt | date: 'medium' }}</clr-dg-cell>
+      <clr-dg-cell>{{ r.completedAt | date: 'medium' }}</clr-dg-cell>
+
+      <clr-dg-row-detail *clrIfExpanded>
+        <p>{{ r.description }}</p>
+        @if (r.resolutionNote) {
+          <p><strong>Resolution:</strong> {{ r.resolutionNote }}</p>
+        }
+      </clr-dg-row-detail>
+    </clr-dg-row>
+  }
+
+  <clr-dg-placeholder>You have not reported any requests yet.</clr-dg-placeholder>
+
+  <clr-dg-footer>
+    <clr-dg-pagination
+      #pagination
+      [clrDgPage]="list.page()"
+      [clrDgPageSize]="list.pageSize()"
+      [clrDgTotalItems]="list.total()"
+    >
+      <clr-dg-page-size [clrPageSizeOptions]="pageSizes">Per page</clr-dg-page-size>
+      {{ pagination.firstItem + 1 }} - {{ pagination.lastItem + 1 }} of {{ list.total() }}
+    </clr-dg-pagination>
+  </clr-dg-footer>
+</clr-datagrid>

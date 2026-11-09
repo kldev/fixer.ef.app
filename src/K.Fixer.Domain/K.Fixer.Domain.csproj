@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The domain has no package references on purpose: no EF Core, no ASP.NET Core, no clock. -->
+
+</Project>

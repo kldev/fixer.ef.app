@@ -1,0 +1,102 @@
+<div class="page-header">
+  <h2>My tasks</h2>
+</div>
+<app-request-filters (changed)="filters.set($event)" />
+
+<app-error-alert [message]="list.error()" />
+
+<app-error-alert [message]="start.error()" closable (closed)="start.reset()" />
+
+<clr-datagrid [clrDgLoading]="list.loading()" (clrDgRefresh)="list.refresh($event)">
+  <clr-dg-column>Title</clr-dg-column>
+  <clr-dg-column>Building</clr-dg-column>
+  <clr-dg-column>Status</clr-dg-column>
+  <clr-dg-column>Priority</clr-dg-column>
+  <clr-dg-column>Reported</clr-dg-column>
+  <clr-dg-column>Started</clr-dg-column>
+  <clr-dg-column></clr-dg-column>
+
+  @for (r of list.items(); track r.requestId) {
+    <clr-dg-row [clrDgItem]="r">
+      <clr-dg-cell>{{ r.title }}</clr-dg-cell>
+      <clr-dg-cell>
+        {{ r.buildingName }}
+        <div class="muted">{{ r.buildingAddress }}</div>
+      </clr-dg-cell>
+      <clr-dg-cell
+        ><span [class]="r.status | labelClass">{{ r.status | humanize }}</span></clr-dg-cell
+      >
+      <clr-dg-cell
+        ><span [class]="r.priority | labelClass">{{ r.priority }}</span></clr-dg-cell
+      >
+      <clr-dg-cell>{{ r.createdAt | date: 'medium' }}</clr-dg-cell>
+      <clr-dg-cell>{{ r.startedAt | date: 'medium' }}</clr-dg-cell>
+      <clr-dg-cell>
+        @if (canStart(r)) {
+          <button
+            type="button"
+            class="btn btn-sm btn-primary"
+            [disabled]="start.busy()"
+            [clrLoading]="starting() === r.requestId && start.busy()"
+            (click)="startWork(r)"
+          >
+            Start work
+          </button>
+        } @else if (r.status === 'InProgress') {
+          <button type="button" class="btn btn-sm btn-success" (click)="openComplete(r)">
+            Complete
+          </button>
+        }
+      </clr-dg-cell>
+
+      <clr-dg-row-detail *clrIfExpanded>{{ r.description }}</clr-dg-row-detail>
+    </clr-dg-row>
+  }
+
+  <clr-dg-placeholder>Nothing is assigned to you.</clr-dg-placeholder>
+
+  <clr-dg-footer>
+    <clr-dg-pagination
+      #pagination
+      [clrDgPage]="list.page()"
+      [clrDgPageSize]="list.pageSize()"
+      [clrDgTotalItems]="list.total()"
+    >
+      <clr-dg-page-size [clrPageSizeOptions]="pageSizes">Per page</clr-dg-page-size>
+      {{ pagination.firstItem + 1 }} - {{ pagination.lastItem + 1 }} of {{ list.total() }}
+    </clr-dg-pagination>
+  </clr-dg-footer>
+</clr-datagrid>
+
+<clr-modal
+  [clrModalOpen]="completing() !== null"
+  (clrModalOpenChange)="$event || completing.set(null)"
+>
+  <h3 class="modal-title">Complete "{{ completing()?.title }}"</h3>
+  <div class="modal-body">
+    <form [formRoot]="completeForm" appForm id="complete-form">
+      <clr-textarea-container>
+        <label>What did you do?</label>
+        <textarea
+          clrTextarea
+          [formField]="completeForm.resolutionNote"
+          rows="5"
+          placeholder="The resident and the company admin read this"
+        ></textarea>
+        <clr-control-error>{{ fieldError(completeForm.resolutionNote) }}</clr-control-error>
+      </clr-textarea-container>
+    </form>
+    <app-error-alert [message]="formError(completeForm)" />
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-outline" (click)="completing.set(null)">Cancel</button>
+    <button
+      type="submit"
+      form="complete-form"
+      class="btn btn-success"
+      [clrLoading]="completeForm().submitting()"
+    >
+      Mark as completed
+    </button>
+  </div>
+</clr-modal>

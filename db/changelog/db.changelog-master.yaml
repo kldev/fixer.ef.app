@@ -1,0 +1,9 @@
+# Liquibase changelog of the WeFix database. Every entry is an EF Core migration turned into SQL by
+# scripts/migration-sql.sh (which also appends it here) - in the order the migrations were created.
+databaseChangeLog:
+  - include:
+      file: migrations/20260219164500_Initial.sql
+      relativeToChangelogFile: true
+  - include:
+      file: migrations/20261109083806_RichDomainModel.sql
+      relativeToChangelogFile: true

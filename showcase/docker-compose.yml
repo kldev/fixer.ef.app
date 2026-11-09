@@ -1,0 +1,90 @@
+# Showcase: the whole application from one command, no .env needed:
+#   docker compose up --build        (from this folder)
+# or: docker compose -f showcase/docker-compose.yml up --build   (from the repo root)
+#
+# postgres -> migrate (Liquibase, db/) -> seed (reference + demo data) -> api (API + Angular client).
+# PostgreSQL has no host port: only the API is reachable, on http://localhost:${SHOWCASE_PORT:-25080}.
+# Demo accounts (password fixer777, or the one-click buttons on the sign-in page): admin, victoria@cme.com,
+# anna@cme.com, daniel@cme.com. Acme gets 5000 maintenance requests (SHOWCASE_REQUESTS).
+name: k-fixer-showcase
+
+x-db: &db
+  # Showcase-only credentials: the database is not published outside the compose network.
+  POSTGRES_USER: kfixer
+  POSTGRES_PASSWORD: kfixer
+  POSTGRES_DB: kfixer
+
+x-connection: &connection
+  ConnectionStrings__Main: "Host=postgres;Port=5432;Database=kfixer;Username=kfixer;Password=kfixer"
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      <<: *db
+    volumes:
+      # PostgreSQL 18 images keep data under /var/lib/postgresql/18/docker - mount the parent.
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kfixer -d kfixer"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: ../db
+      dockerfile: Dockerfile
+    environment:
+      LIQUIBASE_COMMAND_URL: jdbc:postgresql://postgres:5432/kfixer
+      LIQUIBASE_COMMAND_USERNAME: kfixer
+      LIQUIBASE_COMMAND_PASSWORD: kfixer
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  seed:
+    build:
+      context: ..
+      dockerfile: Dockerfile.seed
+    environment:
+      <<: *connection
+      DOTNET_ENVIRONMENT: Production
+      # Idempotent: on an existing volume it only adds what is missing.
+      Seed__Showcase: "true"
+      Seed__MaintenanceRequests: ${SHOWCASE_REQUESTS:-5000}
+    restart: "no"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  api:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    environment:
+      <<: *connection
+      ASPNETCORE_ENVIRONMENT: Production
+      # Showcase-only signing key (min. 32 chars); override with JWT_KEY for anything shared.
+      Jwt__Key: ${JWT_KEY:-showcase-only-signing-key-do-not-use-in-production-0123456789}
+      ScalarVisible: "true"
+      # Not production: one-click sign-in as each role on the sign-in page.
+      DemoSignIn__Enabled: "true"
+    ports:
+      - "${SHOWCASE_PORT:-25080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/health/ready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: on-failure:3
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+
+volumes:
+  postgres_data:

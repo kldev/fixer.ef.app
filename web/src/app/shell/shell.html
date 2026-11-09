@@ -1,0 +1,43 @@
+<div class="main-container">
+  <header class="header header-6">
+    <div class="branding">
+      <a routerLink="/" class="nav-link">
+        <cds-icon shape="wrench" size="lg" aria-hidden="true"></cds-icon>
+        <span class="title">WeFix</span>
+      </a>
+    </div>
+
+    <div class="header-nav">
+      @for (item of nav(); track item.path) {
+        <a class="nav-link nav-text" [routerLink]="item.path" routerLinkActive="active">
+          {{ item.label }}
+        </a>
+      }
+    </div>
+
+    @if (session(); as user) {
+      <div class="header-actions">
+        <clr-dropdown>
+          <button type="button" class="nav-text" clrDropdownTrigger>
+            <cds-icon shape="user" aria-hidden="true"></cds-icon>
+            {{ user.fullName }}
+            <cds-icon shape="angle" direction="down" aria-hidden="true"></cds-icon>
+          </button>
+          <clr-dropdown-menu clrPosition="bottom-right" *clrIfOpen>
+            <div class="dropdown-header">{{ user.role | roleName }}</div>
+            <button clrDropdownItem type="button" (click)="logout()">
+              <cds-icon shape="logout" aria-hidden="true"></cds-icon>
+              Sign out
+            </button>
+          </clr-dropdown-menu>
+        </clr-dropdown>
+      </div>
+    }
+  </header>
+
+  <div class="content-container">
+    <main class="content-area">
+      <router-outlet />
+    </main>
+  </div>
+</div>

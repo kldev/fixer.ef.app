@@ -1,0 +1,9 @@
+bin/
+obj/
+.git/
+*.xml
+*.csproj
+*.props
+*.targets
+**/Migrations/*.Designer.cs
+**/Migrations/*ModelSnapshot.cs

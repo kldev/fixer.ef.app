@@ -1,0 +1,102 @@
+<a routerLink="/my-requests" class="back-link">&larr; My requests</a>
+
+@if (request.error(); as error) {
+  <app-error-alert [message]="problemMessage(error)" />
+} @else if (request.hasValue()) {
+  @let r = request.value();
+
+  @if (editing()) {
+    <h2>Edit request</h2>
+    <form [formRoot]="form" appForm class="narrow-form">
+      <clr-input-container>
+        <label>Title</label>
+        <input clrInput [formField]="form.title" />
+        <clr-control-error>{{ fieldError(form.title) }}</clr-control-error>
+      </clr-input-container>
+
+      <clr-textarea-container>
+        <label>Description</label>
+        <textarea clrTextarea [formField]="form.description" rows="6"></textarea>
+        <clr-control-helper>
+          {{ form.description().value().length }} / {{ descriptionMaxLength }}
+        </clr-control-helper>
+        <clr-control-error>{{ fieldError(form.description) }}</clr-control-error>
+      </clr-textarea-container>
+
+      <app-error-alert [message]="formError(form)" />
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" [clrLoading]="form().submitting()">
+          Save
+        </button>
+        <button type="button" class="btn btn-link" (click)="editing.set(false)">Cancel</button>
+      </div>
+    </form>
+  } @else {
+    <div class="page-header">
+      <h2>{{ r.title }}</h2>
+      @if (r.status === 'New') {
+        <div class="btn-group">
+          <button type="button" class="btn btn-outline" (click)="startEditing(r)">Edit</button>
+          <button type="button" class="btn btn-danger-outline" (click)="askToWithdraw()">
+            Withdraw
+          </button>
+        </div>
+      }
+    </div>
+
+    <p>
+      <span [class]="r.status | labelClass">{{ r.status | humanize }}</span>
+      <span [class]="r.priority | labelClass">{{ r.priority }} priority</span>
+    </p>
+
+    @if (r.status === 'New') {
+      <p class="muted">Nobody has picked it up yet, so you can still change or withdraw it.</p>
+    }
+
+    <dl class="facts">
+      <dt>Building</dt>
+      <dd>{{ r.buildingName }}</dd>
+      <dt>Reported</dt>
+      <dd>{{ r.createdAt | date: 'medium' }}</dd>
+      @if (r.completedAt) {
+        <dt>Completed</dt>
+        <dd>{{ r.completedAt | date: 'medium' }}</dd>
+      }
+    </dl>
+
+    <h4>Description</h4>
+    <p class="text-block">{{ r.description }}</p>
+
+    @if (r.resolutionNote) {
+      <h4>Resolution</h4>
+      <p class="text-block">{{ r.resolutionNote }}</p>
+    }
+  }
+
+  <clr-modal [clrModalOpen]="confirmWithdraw()" (clrModalOpenChange)="confirmWithdraw.set($event)">
+    <h3 class="modal-title">Withdraw this request?</h3>
+    <div class="modal-body">
+      <p>
+        "{{ r.title }}" will be cancelled. To report the problem again you will have to send a new
+        request.
+      </p>
+      <app-error-alert [message]="withdraw.error()" />
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline" (click)="confirmWithdraw.set(false)">
+        Keep it
+      </button>
+      <button
+        type="button"
+        class="btn btn-danger"
+        [clrLoading]="withdraw.busy()"
+        (click)="withdrawRequest()"
+      >
+        Withdraw
+      </button>
+    </div>
+  </clr-modal>
+} @else {
+  <p class="muted">Loading…</p>
+}

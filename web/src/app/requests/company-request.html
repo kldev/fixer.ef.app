@@ -1,0 +1,175 @@
+<a routerLink="/company-requests" class="back-link">&larr; Maintenance requests</a>
+
+@if (request.error(); as error) {
+  <app-error-alert [message]="problemMessage(error)" />
+} @else if (request.hasValue()) {
+  @let r = request.value();
+
+  <div class="page-header">
+    <h2>{{ r.title }}</h2>
+    <div class="btn-group">
+      @if (r.status === 'New') {
+        <button type="button" class="btn btn-primary" (click)="openAssign()">
+          Assign technician
+        </button>
+      }
+      @if (r.status === 'Completed') {
+        <button type="button" class="btn btn-success" (click)="ask('close')">Close</button>
+        <button type="button" class="btn btn-outline" (click)="ask('reopen')">Reopen</button>
+      }
+      @if (!isFinished()) {
+        <button type="button" class="btn btn-danger-outline" (click)="ask('cancel')">
+          Cancel request
+        </button>
+      }
+    </div>
+  </div>
+
+  <app-error-alert [message]="priority.error()" closable (closed)="priority.reset()" />
+
+  <div class="detail-columns">
+    <section>
+      <p>
+        <span [class]="r.status | labelClass">{{ r.status | humanize }}</span>
+      </p>
+
+      <dl class="facts">
+        <dt>Priority</dt>
+        <dd>
+          @if (isFinished()) {
+            <span [class]="r.priority | labelClass">{{ r.priority }}</span>
+          } @else {
+            <select
+              #prioritySelect
+              class="clr-select"
+              aria-label="Priority"
+              [disabled]="priority.busy()"
+              (change)="changePriority(r, prioritySelect.value)"
+            >
+              @for (p of priorities; track p) {
+                <option [value]="p" [selected]="p === r.priority">{{ p }}</option>
+              }
+            </select>
+          }
+        </dd>
+        <dt>Building</dt>
+        <dd>{{ r.buildingName }}</dd>
+        <dt>Reported by</dt>
+        <dd>{{ r.reportedBy.fullName }}</dd>
+        <dt>Technician</dt>
+        <dd>
+          @if (r.assignedTo) {
+            {{ r.assignedTo.fullName }}
+          } @else {
+            <span class="muted">Not assigned</span>
+          }
+        </dd>
+        <dt>Reported</dt>
+        <dd>{{ r.createdAt | date: 'medium' }}</dd>
+        @if (r.startedAt) {
+          <dt>Started</dt>
+          <dd>{{ r.startedAt | date: 'medium' }}</dd>
+        }
+        @if (r.completedAt) {
+          <dt>Completed</dt>
+          <dd>{{ r.completedAt | date: 'medium' }}</dd>
+        }
+      </dl>
+
+      <h4>Description</h4>
+      <p class="text-block">{{ r.description }}</p>
+
+      @if (r.resolutionNote) {
+        <h4>Resolution</h4>
+        <p class="text-block">{{ r.resolutionNote }}</p>
+      }
+    </section>
+
+    <section>
+      <h4>History</h4>
+      <clr-timeline [clrLayout]="timelineLayout">
+        <clr-timeline-step [clrState]="done">
+          <clr-timeline-step-header>{{ r.createdAt | date: 'short' }}</clr-timeline-step-header>
+          <clr-timeline-step-title>Reported</clr-timeline-step-title>
+          <clr-timeline-step-description>{{ r.reportedBy.fullName }}</clr-timeline-step-description>
+        </clr-timeline-step>
+        @for (change of r.history; track $index; let last = $last) {
+          <clr-timeline-step [clrState]="last && !isFinished() ? current : done">
+            <clr-timeline-step-header>{{
+              change.changedAt | date: 'short'
+            }}</clr-timeline-step-header>
+            <clr-timeline-step-title>{{ change.newStatus | humanize }}</clr-timeline-step-title>
+            <clr-timeline-step-description>
+              from {{ change.oldStatus | humanize }}
+              @if (change.changedBy) {
+                <br />by {{ change.changedBy }}
+              }
+            </clr-timeline-step-description>
+          </clr-timeline-step>
+        }
+      </clr-timeline>
+    </section>
+  </div>
+
+  <clr-modal [clrModalOpen]="assigning()" (clrModalOpenChange)="assigning.set($event)">
+    <h3 class="modal-title">Assign a technician</h3>
+    <div class="modal-body">
+      @if (technicians.error(); as error) {
+        <app-error-alert [message]="problemMessage(error)" />
+      } @else if (technicians.isLoading()) {
+        <p class="muted">Loading technicians…</p>
+      } @else if (activeTechnicians().length === 0) {
+        <p>Your company has no active technician to send.</p>
+      } @else {
+        <form [formRoot]="assignForm" appForm id="assign-form">
+          <clr-select-container>
+            <label>Technician</label>
+            <select clrSelect [formField]="assignForm.technicianId">
+              <option value="" disabled>Choose…</option>
+              @for (t of activeTechnicians(); track t.technicianId) {
+                <option [value]="t.technicianId">{{ t.fullName }} ({{ t.email }})</option>
+              }
+            </select>
+            <clr-control-error>{{ fieldError(assignForm.technicianId) }}</clr-control-error>
+          </clr-select-container>
+        </form>
+      }
+      <app-error-alert [message]="formError(assignForm)" />
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline" (click)="assigning.set(false)">Cancel</button>
+      <button
+        type="submit"
+        form="assign-form"
+        class="btn btn-primary"
+        [disabled]="activeTechnicians().length === 0"
+        [clrLoading]="assignForm().submitting()"
+      >
+        Assign
+      </button>
+    </div>
+  </clr-modal>
+
+  <clr-modal [clrModalOpen]="pending() !== null" (clrModalOpenChange)="$event || pending.set(null)">
+    <h3 class="modal-title">{{ pendingText()?.title }}</h3>
+    <div class="modal-body">
+      <p>{{ pendingText()?.text }}</p>
+      <app-error-alert [message]="transition.error()" />
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline" (click)="pending.set(null)">Back</button>
+      <button
+        type="button"
+        class="btn"
+        [class.btn-danger]="pendingText()?.danger"
+        [class.btn-primary]="!pendingText()?.danger"
+        [clrLoading]="transition.busy()"
+        (click)="confirm()"
+      >
+        {{ pendingText()?.button }}
+      </button>
+    </div>
+  </clr-modal>
+} @else {
+  <p class="muted">Loading…</p>
+}

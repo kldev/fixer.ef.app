@@ -1,0 +1,43 @@
+<a routerLink="/companies" class="back-link">&larr; Companies</a>
+
+@if (company.error(); as error) {
+  <app-error-alert [message]="problemMessage(error)" />
+} @else if (company.hasValue()) {
+  @let c = company.value();
+
+  <div class="page-header">
+    <h2>{{ c.name }}</h2>
+    <button type="button" class="btn btn-outline" (click)="editing.set(true)">Edit</button>
+  </div>
+
+  <p>
+    @if (c.isActive) {
+      <span class="label label-success">Active</span>
+    } @else {
+      <span class="label">Inactive</span>
+    }
+  </p>
+
+  <dl class="facts">
+    <dt>Tax ID</dt>
+    <dd>{{ c.taxId }}</dd>
+    <dt>Contact e-mail</dt>
+    <dd>{{ c.contactEmail ?? '—' }}</dd>
+    <dt>Contact phone</dt>
+    <dd>{{ c.contactPhone ?? '—' }}</dd>
+    <dt>Registered</dt>
+    <dd>{{ c.createdAt | date: 'mediumDate' }}</dd>
+  </dl>
+
+  <section class="section">
+    <app-building-list [source]="buildings()" />
+  </section>
+
+  <section class="section">
+    <app-technician-list [load]="technicians()" />
+  </section>
+
+  <app-company-dialog [(open)]="editing" [company]="c" (saved)="company.set($event)" />
+} @else {
+  <p class="muted">Loading…</p>
+}

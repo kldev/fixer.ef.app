@@ -1,0 +1,63 @@
+<div class="page-header">
+  <h2>Companies</h2>
+  <div class="filters">
+    <app-search-box label="Name or tax ID" (search)="search.set($event)" />
+    <clr-select-container>
+      <label>State</label>
+      <select #state clrSelect (change)="active.set(state.value)">
+        <option value="">Any</option>
+        <option value="true">Active</option>
+        <option value="false">Deactivated</option>
+      </select>
+    </clr-select-container>
+    <button type="button" class="btn btn-primary" (click)="registering.set(true)">
+      Register company
+    </button>
+  </div>
+</div>
+
+<app-error-alert [message]="list.error()" />
+
+<clr-datagrid [clrDgLoading]="list.loading()" (clrDgRefresh)="list.refresh($event)">
+  <clr-dg-column>Name</clr-dg-column>
+  <clr-dg-column>Tax ID</clr-dg-column>
+  <clr-dg-column>E-mail</clr-dg-column>
+  <clr-dg-column>Phone</clr-dg-column>
+  <clr-dg-column>Status</clr-dg-column>
+  <clr-dg-column>Registered</clr-dg-column>
+
+  @for (c of list.items(); track c.companyId) {
+    <clr-dg-row [clrDgItem]="c">
+      <clr-dg-cell
+        ><a [routerLink]="['/companies', c.companyId]">{{ c.name }}</a></clr-dg-cell
+      >
+      <clr-dg-cell>{{ c.taxId }}</clr-dg-cell>
+      <clr-dg-cell>{{ c.contactEmail }}</clr-dg-cell>
+      <clr-dg-cell>{{ c.contactPhone }}</clr-dg-cell>
+      <clr-dg-cell>
+        @if (c.isActive) {
+          <span class="label label-success">Active</span>
+        } @else {
+          <span class="label">Inactive</span>
+        }
+      </clr-dg-cell>
+      <clr-dg-cell>{{ c.createdAt | date: 'mediumDate' }}</clr-dg-cell>
+    </clr-dg-row>
+  }
+
+  <clr-dg-placeholder>No companies match.</clr-dg-placeholder>
+
+  <clr-dg-footer>
+    <clr-dg-pagination
+      #pagination
+      [clrDgPage]="list.page()"
+      [clrDgPageSize]="list.pageSize()"
+      [clrDgTotalItems]="list.total()"
+    >
+      <clr-dg-page-size [clrPageSizeOptions]="pageSizes">Per page</clr-dg-page-size>
+      {{ pagination.firstItem + 1 }} - {{ pagination.lastItem + 1 }} of {{ list.total() }}
+    </clr-dg-pagination>
+  </clr-dg-footer>
+</clr-datagrid>
+
+<app-company-dialog [(open)]="registering" (saved)="registered($event)" />

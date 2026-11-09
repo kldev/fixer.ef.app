@@ -1,0 +1,37 @@
+<a routerLink="/my-requests" class="back-link">&larr; My requests</a>
+<h2>Report a problem</h2>
+<p class="muted">
+  Describe what is wrong in your building. Your company admin sees the request and sends a
+  technician.
+</p>
+
+<form [formRoot]="form" appForm class="narrow-form">
+  <clr-input-container>
+    <label>Title</label>
+    <input clrInput [formField]="form.title" placeholder="e.g. Leaking tap in the kitchen" />
+    <clr-control-error>{{ fieldError(form.title) }}</clr-control-error>
+  </clr-input-container>
+
+  <clr-textarea-container>
+    <label>Description</label>
+    <textarea
+      clrTextarea
+      [formField]="form.description"
+      rows="6"
+      placeholder="Where exactly, since when, anything the technician should know"
+    ></textarea>
+    <clr-control-helper>
+      {{ form.description().value().length }} / {{ descriptionMaxLength }}
+    </clr-control-helper>
+    <clr-control-error>{{ fieldError(form.description) }}</clr-control-error>
+  </clr-textarea-container>
+
+  <app-error-alert [message]="formError(form)" />
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary" [clrLoading]="form().submitting()">
+      Send request
+    </button>
+    <a routerLink="/my-requests" class="btn btn-link">Cancel</a>
+  </div>
+</form>

@@ -1,0 +1,41 @@
+<clr-modal [clrModalOpen]="open()" (clrModalOpenChange)="open.set($event)">
+  <h3 class="modal-title">{{ company() ? 'Edit company' : 'Register a company' }}</h3>
+  <div class="modal-body">
+    <form [formRoot]="form" appForm id="company-form">
+      <clr-input-container>
+        <label>Name</label>
+        <input clrInput [formField]="form.name" />
+        <clr-control-error>{{ fieldError(form.name) }}</clr-control-error>
+      </clr-input-container>
+      <clr-input-container>
+        <label>Tax ID</label>
+        <input clrInput [formField]="form.taxId" />
+        <clr-control-error>{{ fieldError(form.taxId) }}</clr-control-error>
+      </clr-input-container>
+      <clr-input-container>
+        <label>Contact e-mail</label>
+        <input clrInput type="email" [formField]="form.contactEmail" />
+        <clr-control-helper>Optional.</clr-control-helper>
+        <clr-control-error>{{ fieldError(form.contactEmail) }}</clr-control-error>
+      </clr-input-container>
+      <clr-input-container>
+        <label>Contact phone</label>
+        <input clrInput type="tel" [formField]="form.contactPhone" />
+        <clr-control-helper>Optional.</clr-control-helper>
+        <clr-control-error>{{ fieldError(form.contactPhone) }}</clr-control-error>
+      </clr-input-container>
+    </form>
+    <app-error-alert [message]="formError(form)" />
+  </div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-outline" (click)="open.set(false)">Cancel</button>
+    <button
+      type="submit"
+      form="company-form"
+      class="btn btn-primary"
+      [clrLoading]="form().submitting()"
+    >
+      {{ company() ? 'Save' : 'Register' }}
+    </button>
+  </div>
+</clr-modal>
