@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using K.Fixer.Api.Common.Auth;
+using K.Fixer.Api.Common.Errors;
 using K.Fixer.Api.Common.Handlers;
 using K.Fixer.Domain.Users;
 using K.Fixer.Persistence;
@@ -42,38 +43,18 @@ public static class DemoLogin
 
         return await handler.Handle(request.Role!.Value, ct) is { } response
             ? TypedResults.Ok(response)
-            : TypedResults.Problem(
-                title: $"There is no active demo account for the role {request.Role}.",
-                statusCode: StatusCodes.Status404NotFound,
-                extensions: new Dictionary<string, object?>
-                {
-                    ["code"] = "auth.demo-account-missing",
-                }
+            : ApiProblem.Of(
+                StatusCodes.Status404NotFound,
+                "auth.demo-account-missing",
+                $"There is no active demo account for the role {request.Role}."
             );
     }
 
     internal sealed class Handler(AppDbContext db, AccessTokenIssuer tokens) : IHandler
     {
-        public async Task<Login.Response?> Handle(UserRole role, CancellationToken ct)
-        {
-            if (await DemoAccounts.FindAsync(db, role, ct) is not { } account)
-                return null;
-
-            var token = tokens.Issue(
-                account.UserId,
-                account.Role,
-                account.FullName,
-                account.Email,
-                account.CompanyId
-            );
-            return new Login.Response(
-                token.Value,
-                token.ExpiresAt,
-                account.UserId,
-                account.Role,
-                account.FullName,
-                account.CompanyId
-            );
-        }
+        public async Task<Login.Response?> Handle(UserRole role, CancellationToken ct) =>
+            await db.FindDemoAccountAsync(role, ct) is { } account
+                ? Login.Response.For(account.User, tokens.Issue(account.User))
+                : null;
     }
 }

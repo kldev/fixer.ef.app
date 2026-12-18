@@ -22,8 +22,7 @@ public static class GetCompany
     )
     {
         var company = await db
-            .Companies.AsNoTracking()
-            .Where(c => c.Gid == companyId)
+            .Companies.Where(c => c.Gid == companyId)
             .Select(CompanyResponse.Projection)
             .SingleOrDefaultAsync(ct);
 

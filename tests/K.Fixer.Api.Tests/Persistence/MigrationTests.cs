@@ -44,7 +44,8 @@ public sealed class MigrationTests(ApiFactory api)
             INSERT INTO maintenance_requests_change_status_log
                 (maintenance_request_id, old_status, new_status, change_date_at_utc, gid, created_at, created_by_user_id, is_deleted)
             VALUES (1001, 'New', 'Assigned', '2026-03-11', gen_random_uuid(), '2026-03-11', 101, false);
-            """
+            """,
+            TestContext.Current.CancellationToken
         );
 
         // Act - the rest of the changelog, as a deployment would run it.
@@ -55,7 +56,7 @@ public sealed class MigrationTests(ApiFactory api)
             .MaintenanceRequests.AsNoTracking()
             .Include(r => r.StatusChanges)
             .OrderBy(r => r.Id)
-            .ToListAsync();
+            .ToListAsync(TestContext.Current.CancellationToken);
 
         Assert.Collection(
             requests,
@@ -76,6 +77,6 @@ public sealed class MigrationTests(ApiFactory api)
             }
         );
 
-        await db.Database.EnsureDeletedAsync();
+        await db.Database.EnsureDeletedAsync(TestContext.Current.CancellationToken);
     }
 }

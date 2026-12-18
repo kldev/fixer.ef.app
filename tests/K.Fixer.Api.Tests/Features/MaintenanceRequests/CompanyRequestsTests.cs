@@ -37,9 +37,8 @@ public sealed class CompanyRequestsTests(ApiFactory api)
     {
         // Arrange
         var company = await api.CreateCompanyAsync();
-        var urgent = await api.ReportRequestAsync(
-            company,
-            (r, c, now) => r.ChangePriority(MaintenancePriority.Urgent, c.Admin.Id, now)
+        var urgent = await api.ReportRequestAsync(company, (r, c, now) =>
+            r.ChangePriority(MaintenancePriority.Urgent, c.Admin.Id, now)
         );
         await api.ReportRequestAsync(company, TestData.Assigned);
         var title = (await api.LoadRequestAsync(urgent)).Title;
@@ -105,10 +104,8 @@ public sealed class CompanyRequestsTests(ApiFactory api)
         // Arrange
         var company = await api.CreateCompanyAsync();
         var other = await api.CreateCompanyAsync();
-        var locked = await api.AddUserAsync(
-            company,
-            UserRole.Technician,
-            u => u.Lock(api.Clock.GetUtcNow())
+        var locked = await api.AddUserAsync(company, UserRole.Technician, u =>
+            u.Lock(api.Clock.GetUtcNow())
         );
         var requestId = await api.ReportRequestAsync(company);
         var client = api.ClientFor(company.Admin);
@@ -166,12 +163,19 @@ public sealed class CompanyRequestsTests(ApiFactory api)
         // Act
         var responses = new[]
         {
-            await client.GetAsync(ApiEndpoints.MyCompany.RequestById(foreign)),
+            await client.GetAsync(
+                ApiEndpoints.MyCompany.RequestById(foreign),
+                TestContext.Current.CancellationToken
+            ),
             await client.PutJsonAsync(
                 ApiEndpoints.MyCompany.PriorityOf(foreign),
                 new ChangePriority.Request(MaintenancePriority.High)
             ),
-            await client.PostAsync(ApiEndpoints.MyCompany.CancelOf(foreign), null),
+            await client.PostAsync(
+                ApiEndpoints.MyCompany.CancelOf(foreign),
+                null,
+                TestContext.Current.CancellationToken
+            ),
         };
 
         // Assert
@@ -184,9 +188,8 @@ public sealed class CompanyRequestsTests(ApiFactory api)
         // Arrange
         var company = await api.CreateCompanyAsync();
         var open = await api.ReportRequestAsync(company, TestData.InProgress);
-        var cancelled = await api.ReportRequestAsync(
-            company,
-            (r, c, now) => r.Cancel(c.Admin.Id, now)
+        var cancelled = await api.ReportRequestAsync(company, (r, c, now) =>
+            r.Cancel(c.Admin.Id, now)
         );
         var client = api.ClientFor(company.Admin);
 
@@ -221,7 +224,8 @@ public sealed class CompanyRequestsTests(ApiFactory api)
                     """{ "priority": "Whenever" }""",
                     System.Text.Encoding.UTF8,
                     "application/json"
-                )
+                ),
+                TestContext.Current.CancellationToken
             );
 
         // Assert
@@ -239,10 +243,26 @@ public sealed class CompanyRequestsTests(ApiFactory api)
         var client = api.ClientFor(company.Admin);
 
         // Act
-        var closed = await client.PostAsync(ApiEndpoints.MyCompany.CloseOf(toClose), null);
-        var reopened = await client.PostAsync(ApiEndpoints.MyCompany.ReopenOf(toReopen), null);
-        var refused = await client.PostAsync(ApiEndpoints.MyCompany.CloseOf(notDone), null);
-        var cancelClosed = await client.PostAsync(ApiEndpoints.MyCompany.CancelOf(toClose), null);
+        var closed = await client.PostAsync(
+            ApiEndpoints.MyCompany.CloseOf(toClose),
+            null,
+            TestContext.Current.CancellationToken
+        );
+        var reopened = await client.PostAsync(
+            ApiEndpoints.MyCompany.ReopenOf(toReopen),
+            null,
+            TestContext.Current.CancellationToken
+        );
+        var refused = await client.PostAsync(
+            ApiEndpoints.MyCompany.CloseOf(notDone),
+            null,
+            TestContext.Current.CancellationToken
+        );
+        var cancelClosed = await client.PostAsync(
+            ApiEndpoints.MyCompany.CancelOf(toClose),
+            null,
+            TestContext.Current.CancellationToken
+        );
 
         // Assert
         Assert.Equal(HttpStatusCode.NoContent, closed.StatusCode);
@@ -263,7 +283,7 @@ public sealed class CompanyRequestsTests(ApiFactory api)
 
         // Act
         var response = await api.ClientFor(company.Technician)
-            .GetAsync(ApiEndpoints.MyCompany.Requests);
+            .GetAsync(ApiEndpoints.MyCompany.Requests, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);

@@ -13,7 +13,6 @@ export default defineConfig({
       target: './src/app/api/k-fixer.ts',
       schemas: './src/app/api/model',
       clean: true,
-      prettier: true,
       override: {
         angular: {
           provideIn: 'root',

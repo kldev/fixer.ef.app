@@ -37,35 +37,37 @@ public sealed class ShowcaseSeederTests(ApiFactory api)
         var buildingsPerCompany = await check
             .Companies.IgnoreQueryFilters()
             .Select(c => buildings.Count(b => b.CompanyId == c.Id))
-            .ToListAsync();
+            .ToListAsync(TestContext.Current.CancellationToken);
         Assert.Equal(160, buildingsPerCompany.Count);
         Assert.All(buildingsPerCompany, n => Assert.InRange(n, 1, 10));
         Assert.Contains(
-            await check.Companies.Select(c => c.IsActive).Distinct().ToListAsync(),
+            await check
+                .Companies.Select(c => c.IsActive)
+                .Distinct()
+                .ToListAsync(TestContext.Current.CancellationToken),
             a => !a
         );
 
         var users = await check
             .Users.AsNoTracking()
             .Include(u => u.BuildingAssignments)
-            .ToListAsync();
+            .ToListAsync(TestContext.Current.CancellationToken);
         Assert.Equal(
             [UserRole.CompanyAdmin, UserRole.Technician, UserRole.Resident],
             users.Select(u => u.Role).Distinct().Order()
         );
         Assert.Contains(users, u => u.IsLocked);
         Assert.Contains(users, u => !u.IsActive);
-        Assert.Contains(
-            users,
-            u => u.Role == UserRole.Resident && u.CurrentBuildingId(now) is null
+        Assert.Contains(users, u =>
+            u.Role == UserRole.Resident && u.CurrentBuildingId(now) is null
         );
         Assert.Contains(users, u => u.BuildingAssignments.Count > 1);
-        Assert.Equal(2, await check.AdminUsers.CountAsync());
+        Assert.Equal(2, await check.AdminUsers.CountAsync(TestContext.Current.CancellationToken));
 
         var requests = await check
             .MaintenanceRequests.AsNoTracking()
             .Include(r => r.StatusChanges)
-            .ToListAsync();
+            .ToListAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(600, requests.Count);
         var buildingsWithRequests = requests.Select(r => r.BuildingId).Distinct().ToList();
@@ -73,7 +75,7 @@ public sealed class ShowcaseSeederTests(ApiFactory api)
             .Buildings.Where(b => buildingsWithRequests.Contains(b.Id))
             .Select(b => b.CompanyId)
             .Distinct()
-            .CountAsync();
+            .CountAsync(TestContext.Current.CancellationToken);
         Assert.True(
             companiesWithRequests > 50,
             $"Requests in only {companiesWithRequests} companies."
@@ -82,18 +84,15 @@ public sealed class ShowcaseSeederTests(ApiFactory api)
             Enum.GetValues<MaintenanceStatus>().Order(),
             requests.Select(r => r.Status).Distinct().Order()
         );
-        Assert.All(
-            requests,
-            r =>
-            {
-                Assert.Equal(r.Status == MaintenanceStatus.New, r.StatusChanges.Count == 0);
-                if (r.StatusChanges.Count > 0)
-                    Assert.Equal(r.Status, r.StatusChanges.OrderBy(c => c.Id).Last().NewStatus);
-                Assert.True(r.CreatedAt <= now);
-                Assert.True(r.ModifiedAt is null || r.ModifiedAt <= now);
-                if (r.Status is not (MaintenanceStatus.New or MaintenanceStatus.Cancelled))
-                    Assert.NotNull(r.AssignedToId);
-            }
-        );
+        Assert.All(requests, r =>
+        {
+            Assert.Equal(r.Status == MaintenanceStatus.New, r.StatusChanges.Count == 0);
+            if (r.StatusChanges.Count > 0)
+                Assert.Equal(r.Status, r.StatusChanges.OrderBy(c => c.Id).Last().NewStatus);
+            Assert.True(r.CreatedAt <= now);
+            Assert.True(r.ModifiedAt is null || r.ModifiedAt <= now);
+            if (r.Status is not (MaintenanceStatus.New or MaintenanceStatus.Cancelled))
+                Assert.NotNull(r.AssignedToId);
+        });
     }
 }

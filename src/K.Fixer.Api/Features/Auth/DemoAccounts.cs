@@ -1,5 +1,8 @@
+using K.Fixer.Api.Common.Auth;
+using K.Fixer.Api.Common.Errors;
 using K.Fixer.Domain.Users;
 using K.Fixer.Persistence;
+using K.Fixer.Persistence.Queries;
 using K.Fixer.Persistence.Seeding.FixedValue;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -20,48 +23,44 @@ internal static class DemoAccounts
         UserRole.Resident,
     ];
 
-    public sealed record Account(
-        UserRole Role,
-        Guid UserId,
-        string UserName,
-        string FullName,
-        string? Email,
-        Guid? CompanyId,
-        string? CompanyName
-    );
+    public sealed record Account(CurrentUser User, string UserName, string? CompanyName);
 
-    public static async Task<Account?> FindAsync(
-        AppDbContext db,
-        UserRole role,
-        CancellationToken ct
-    ) =>
-        role == UserRole.Admin
-            ? await db
-                .AdminUsers.AsNoTracking()
-                .OrderByDescending(a => a.Gid == FixedUserGuids.Admin)
+    extension(AppDbContext db)
+    {
+        public Task<Account?> FindDemoAccountAsync(UserRole role, CancellationToken ct) =>
+            role == UserRole.Admin
+                ? db.FindPlatformAdminAsync(ct)
+                : db.FindCompanyUserAsync(role, ct);
+
+        private Task<Account?> FindPlatformAdminAsync(CancellationToken ct) =>
+            db
+                .AdminUsers.OrderByDescending(a => a.Gid == FixedUserGuids.Admin)
                 .ThenBy(a => a.Id)
                 .Select(a => new Account(
-                    UserRole.Admin,
-                    a.Gid,
+                    new CurrentUser(a.Gid, UserRole.Admin, a.FullName, null, null),
                     a.UserName,
-                    a.FullName,
-                    null,
-                    null,
                     null
                 ))
-                .FirstOrDefaultAsync(ct)
-            : await (
-                from u in db.Users.AsNoTracking()
+                .FirstOrDefaultAsync(ct);
+
+        private Task<Account?> FindCompanyUserAsync(UserRole role, CancellationToken ct) =>
+            (
+                from u in db.Users.WhoCanSignIn()
                 join c in db.Companies on u.CompanyId equals c.Id
-                where u.Role == role && u.IsActive && !u.IsLocked && c.IsActive
+                where u.Role == role && c.IsActive
                 orderby c.Gid == CompanyGuids.Acme descending, u.Id
-                select new Account(role, u.Gid, u.Email, u.FullName, u.Email, c.Gid, c.Name)
+                select new Account(
+                    new CurrentUser(u.Gid, role, u.FullName, u.Email, c.Gid),
+                    u.Email,
+                    c.Name
+                )
             ).FirstOrDefaultAsync(ct);
+    }
 
     public static ProblemHttpResult Disabled() =>
-        TypedResults.Problem(
-            title: "Demo sign-in is turned off.",
-            statusCode: StatusCodes.Status404NotFound,
-            extensions: new Dictionary<string, object?> { ["code"] = "auth.demo-disabled" }
+        ApiProblem.Of(
+            StatusCodes.Status404NotFound,
+            "auth.demo-disabled",
+            "Demo sign-in is turned off."
         );
 }

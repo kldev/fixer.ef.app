@@ -34,36 +34,29 @@ public sealed record BuildingResponse(
 
 internal static class BuildingQueries
 {
-    public static Task<long?> FindCompanyIdAsync(
-        this AppDbContext db,
-        Guid companyId,
-        CancellationToken ct
-    ) =>
-        db
-            .Companies.Where(c => c.Gid == companyId)
-            .Select(c => (long?)c.Id)
-            .SingleOrDefaultAsync(ct);
-
-    public static async Task EnsureNameFreeAsync(
-        this AppDbContext db,
-        long companyId,
-        string name,
-        long? exceptBuildingId,
-        CancellationToken ct
-    )
+    extension(AppDbContext db)
     {
-        var trimmed = name.Trim();
-        var taken = await db
-            .Buildings.IgnoreQueryFilters()
-            .AnyAsync(
-                b => b.CompanyId == companyId && b.Name == trimmed && b.Id != exceptBuildingId,
-                ct
-            );
+        /// <summary>Friendly 409 before the unique index would answer with a generic one.</summary>
+        public async Task EnsureNameFreeAsync(
+            long companyId,
+            string name,
+            long? exceptBuildingId,
+            CancellationToken ct
+        )
+        {
+            var trimmed = name.Trim();
+            var taken = await db
+                .Buildings.IgnoreQueryFilters()
+                .AnyAsync(
+                    b => b.CompanyId == companyId && b.Name == trimmed && b.Id != exceptBuildingId,
+                    ct
+                );
 
-        if (taken)
-            throw new DomainException(
-                "building.name-taken",
-                $"The company already has a building named '{trimmed}'."
-            );
+            if (taken)
+                throw new DomainException(
+                    "building.name-taken",
+                    $"The company already has a building named '{trimmed}'."
+                );
+        }
     }
 }

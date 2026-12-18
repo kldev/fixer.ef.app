@@ -4,6 +4,7 @@ using K.Fixer.Api.Common.Endpoints;
 using K.Fixer.Api.Common.Persistence;
 using K.Fixer.Domain.Users;
 using K.Fixer.Persistence;
+using K.Fixer.Persistence.Queries;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
@@ -45,12 +46,11 @@ public static class AssignTechnician
             return TypedResults.NotFound();
 
         var technicianId = await db
-            .Users.Where(u =>
+            .Users.WhoCanSignIn()
+            .Where(u =>
                 u.Gid == request.TechnicianId
                 && u.CompanyId == actor.CompanyId
                 && u.Role == UserRole.Technician
-                && u.IsActive
-                && !u.IsLocked
             )
             .Select(u => (long?)u.Id)
             .SingleOrDefaultAsync(ct);

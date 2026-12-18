@@ -32,18 +32,34 @@ public sealed class TechnicianRequestsTests(ApiFactory api)
             ApiEndpoints.MyCompany.AssignmentOf(id),
             new AssignTechnician.Request(company.Technician.UserId)
         );
-        await technician.PostAsync(ApiEndpoints.MyTasks.StartOf(id), null);
+        await technician.PostAsync(
+            ApiEndpoints.MyTasks.StartOf(id),
+            null,
+            TestContext.Current.CancellationToken
+        );
         await technician.PostJsonAsync(
             ApiEndpoints.MyTasks.CompleteOf(id),
             new CompleteWork.Request("Not enough.")
         );
-        await admin.PostAsync(ApiEndpoints.MyCompany.ReopenOf(id), null);
-        await technician.PostAsync(ApiEndpoints.MyTasks.StartOf(id), null);
+        await admin.PostAsync(
+            ApiEndpoints.MyCompany.ReopenOf(id),
+            null,
+            TestContext.Current.CancellationToken
+        );
+        await technician.PostAsync(
+            ApiEndpoints.MyTasks.StartOf(id),
+            null,
+            TestContext.Current.CancellationToken
+        );
         await technician.PostJsonAsync(
             ApiEndpoints.MyTasks.CompleteOf(id),
             new CompleteWork.Request("Boiler replaced.")
         );
-        var closed = await admin.PostAsync(ApiEndpoints.MyCompany.CloseOf(id), null);
+        var closed = await admin.PostAsync(
+            ApiEndpoints.MyCompany.CloseOf(id),
+            null,
+            TestContext.Current.CancellationToken
+        );
 
         // Assert
         Assert.Equal(HttpStatusCode.NoContent, closed.StatusCode);
@@ -81,9 +97,8 @@ public sealed class TechnicianRequestsTests(ApiFactory api)
         var company = await api.CreateCompanyAsync();
         var colleague = await api.AddUserAsync(company, UserRole.Technician);
         var mine = await api.ReportRequestAsync(company, TestData.Assigned);
-        await api.ReportRequestAsync(
-            company,
-            (r, c, now) => r.AssignTo(colleague.Id, c.Admin.Id, now)
+        await api.ReportRequestAsync(company, (r, c, now) =>
+            r.AssignTo(colleague.Id, c.Admin.Id, now)
         );
         await api.ReportRequestAsync(company);
 
@@ -107,7 +122,11 @@ public sealed class TechnicianRequestsTests(ApiFactory api)
 
         // Act
         var response = await api.ClientFor(colleague)
-            .PostAsync(ApiEndpoints.MyTasks.StartOf(requestId), null);
+            .PostAsync(
+                ApiEndpoints.MyTasks.StartOf(requestId),
+                null,
+                TestContext.Current.CancellationToken
+            );
 
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -122,7 +141,11 @@ public sealed class TechnicianRequestsTests(ApiFactory api)
 
         // Act
         var response = await api.ClientFor(company.Technician)
-            .PostAsync(ApiEndpoints.MyTasks.StartOf(requestId), null);
+            .PostAsync(
+                ApiEndpoints.MyTasks.StartOf(requestId),
+                null,
+                TestContext.Current.CancellationToken
+            );
 
         // Assert
         await response.AssertConflictAsync("maintenance-request.invalid-status");
@@ -155,7 +178,11 @@ public sealed class TechnicianRequestsTests(ApiFactory api)
         var client = api.ClientFor(company.Technician);
 
         // Act
-        await client.PostAsync(ApiEndpoints.MyTasks.StartOf(requestId), null);
+        await client.PostAsync(
+            ApiEndpoints.MyTasks.StartOf(requestId),
+            null,
+            TestContext.Current.CancellationToken
+        );
         var started = api.Clock.GetUtcNow();
         api.Clock.Advance(TimeSpan.FromHours(2));
         await client.PostJsonAsync(

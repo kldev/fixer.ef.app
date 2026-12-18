@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.ComponentModel.DataAnnotations;
 using K.Fixer.Api.Common.Auth;
 using K.Fixer.Api.Common.Endpoints;
 using K.Fixer.Api.Common.Paging;
@@ -36,18 +35,12 @@ public static class GetCompanyRequests
             .ProducesStandardErrors();
 
     private static async Task<Ok<PageResponse<Response>>> Endpoint(
-        [Description(RequestFilters.SearchDescription), MaxLength(100)] string? search,
-        [Description(RequestFilters.StatusDescription)] MaintenanceStatus? status,
-        [Description(RequestFilters.PriorityDescription)] MaintenancePriority? priority,
+        [AsParameters] RequestQuery query,
         [Description("Only requests from this building of my company.")] Guid? buildingId,
         [Description("Only requests assigned to this technician.")] Guid? technicianId,
         [Description("true: only requests nobody is assigned to; false: only assigned ones.")]
             bool? unassigned,
-        [Description(RequestFilters.FromDescription)] DateOnly? from,
-        [Description(RequestFilters.ToDescription)] DateOnly? to,
-        [Description(RequestFilters.SortDescription)] RequestSort? sort,
-        [Description(PageQuery.PageDescription), Range(1, PageQuery.MaxPage)] int? page,
-        [Description(PageQuery.PageSizeDescription), Range(1, PageQuery.MaxPageSize)] int? pageSize,
+        [AsParameters] PageQuery page,
         CurrentUser user,
         AppDbContext db,
         CancellationToken ct
@@ -55,20 +48,26 @@ public static class GetCompanyRequests
     {
         var actor = await db.GetActorAsync(user, ct);
 
-        var requests = db.OfCompany(actor.CompanyId).Filter(db, search, status, priority, from, to);
-        if (buildingId is { } building)
-            requests = requests.Where(r =>
-                db.Buildings.Any(b => b.Id == r.BuildingId && b.Gid == building)
-            );
-        if (technicianId is { } technician)
-            requests = requests.Where(r =>
-                db.Users.Any(u => u.Id == r.AssignedToId && u.Gid == technician)
-            );
-        if (unassigned is { } none)
-            requests = requests.Where(r => (r.AssignedToId == null) == none);
+        var result = await db.OfCompany(actor.CompanyId)
+            .Filter(db, query)
+            .WhereIf(buildingId is not null, r =>
+                db.Buildings.Any(b => b.Id == r.BuildingId && b.Gid == buildingId)
+            )
+            .WhereIf(technicianId is not null, r =>
+                db.Users.Any(u => u.Id == r.AssignedToId && u.Gid == technicianId)
+            )
+            .WhereIf(unassigned is not null, r => (r.AssignedToId == null) == unassigned)
+            .Sort(query.Sort)
+            .ToRows(db)
+            .ToPageAsync(page, ct);
 
-        var result = await (
-            from r in requests.Sort(sort)
+        return TypedResults.Ok(result);
+    }
+
+    extension(IQueryable<MaintenanceRequest> requests)
+    {
+        private IQueryable<Response> ToRows(AppDbContext db) =>
+            from r in requests
             join b in db.Buildings on r.BuildingId equals b.Id
             join reporter in db.Users on r.ReportedById equals reporter.Id
             select new Response(
@@ -82,9 +81,6 @@ public static class GetCompanyRequests
                     .Select(u => u.FullName)
                     .FirstOrDefault(),
                 r.CreatedAt
-            )
-        ).ToPageAsync(PageQuery.Of(page, pageSize), ct);
-
-        return TypedResults.Ok(result);
+            );
     }
 }

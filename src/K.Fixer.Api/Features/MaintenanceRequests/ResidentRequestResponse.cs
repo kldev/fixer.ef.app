@@ -14,23 +14,25 @@ public sealed record ResidentRequestResponse(
     string? ResolutionNote,
     DateTimeOffset CreatedAt,
     DateTimeOffset? CompletedAt
-)
+);
+
+internal static class ResidentRequestQueries
 {
-    internal static IQueryable<ResidentRequestResponse> Project(
-        IQueryable<MaintenanceRequest> requests,
-        AppDbContext db
-    ) =>
-        from r in requests
-        join b in db.Buildings on r.BuildingId equals b.Id
-        select new ResidentRequestResponse(
-            r.Gid,
-            r.Title,
-            r.Description,
-            r.Status,
-            r.Priority,
-            b.Name,
-            r.ResolutionNote,
-            r.CreatedAt,
-            r.CompletedAt
-        );
+    extension(IQueryable<MaintenanceRequest> requests)
+    {
+        public IQueryable<ResidentRequestResponse> ToResidentResponses(AppDbContext db) =>
+            from r in requests
+            join b in db.Buildings on r.BuildingId equals b.Id
+            select new ResidentRequestResponse(
+                r.Gid,
+                r.Title,
+                r.Description,
+                r.Status,
+                r.Priority,
+                b.Name,
+                r.ResolutionNote,
+                r.CreatedAt,
+                r.CompletedAt
+            );
+    }
 }

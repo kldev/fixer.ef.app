@@ -24,18 +24,18 @@ export type GetCompanyMaintenanceRequestsParams = {
   status?: MaintenanceStatus;
   /** Only requests with this priority. */
   priority?: MaintenancePriority;
-  /** Only requests from this building of my company. */
-  buildingId?: string;
-  /** Only requests assigned to this technician. */
-  technicianId?: string;
-  /** true: only requests nobody is assigned to; false: only assigned ones. */
-  unassigned?: boolean;
   /** Only requests reported on this day (UTC) or later. */
   from?: string;
   /** Only requests reported on this day (UTC) or earlier. */
   to?: string;
   /** Order of the list; Newest when left out. */
   sort?: RequestSort;
+  /** Only requests from this building of my company. */
+  buildingId?: string;
+  /** Only requests assigned to this technician. */
+  technicianId?: string;
+  /** true: only requests nobody is assigned to; false: only assigned ones. */
+  unassigned?: boolean;
   /**
    * 1-based page number; 1 when left out.
    * @minimum 1

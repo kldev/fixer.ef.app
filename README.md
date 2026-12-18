@@ -6,11 +6,11 @@ property management companies and their buildings.
 
 ## Stack
 
-- .NET 10 / C# 14, ASP.NET Core Minimal APIs, built-in validation (`AddValidation`), ProblemDetails (RFC 9457)
-- EF Core 10 + PostgreSQL 18 (Npgsql), migrations in `src/K.Fixer.Persistence/Migrations`
+- .NET 11, ASP.NET Core Minimal APIs, built-in validation (`AddValidation`), ProblemDetails (RFC 9457)
+- EF Core 11 + PostgreSQL 18 (Npgsql); migrations in `src/K.Fixer.Persistence/Migrations`, applied by Liquibase (`db/`)
 - JWT bearer authentication, one authorization policy per role
 - OpenAPI (`Microsoft.AspNetCore.OpenApi`) + Scalar
-- xUnit, Testcontainers (PostgreSQL), `FakeTimeProvider`
+- xUnit v3 on Microsoft.Testing.Platform, Testcontainers (PostgreSQL), `FakeTimeProvider`
 - CSharpier, Husky.Net, JetBrains code inspection
 
 ## Layout
@@ -21,13 +21,17 @@ src/
     Maintenance/           MaintenanceRequest (aggregate root) + status history, the status machine
     Companies/ Buildings/ Users/
   K.Fixer.Persistence/   AppDbContext, table mapping, migrations, reference data and demo seed
+  K.Fixer.Seed/          one-off process: reference data, showcase data on request
   K.Fixer.Api/           host
     Features/<Area>/       one file per operation (vertical slices): request, response, endpoint, handler
-    Common/                auth, errors, OpenAPI, paging, database start-up
+    Common/                auth, errors, OpenAPI, paging, query helpers
+    Startup/               what Program.cs calls: services per area, the request pipeline, health
     ApiEndpoints.cs        every route; ApiTags.cs - every tag with its description
 tests/
   K.Fixer.Domain.Tests/  unit tests of the rules (every status move against every status)
   K.Fixer.Api.Tests/     HTTP tests on a real PostgreSQL, one container per run
+db/                      Liquibase changelog, one changeset per EF Core migration
+web/                     Angular client, built into the API's wwwroot
 ```
 
 ### Maintenance request life cycle
@@ -45,7 +49,7 @@ Two people changing the same request at once get one success and one `409` (`xmi
 
 ## Requirements
 
-- .NET SDK 10 (`global.json`)
+- .NET SDK 11 (`global.json`)
 - Docker (tests start PostgreSQL in a container; the showcase stack runs in compose)
 
 ## First run
@@ -107,6 +111,7 @@ Both seed the demo data (5000 requests) and enable the demo sign-in buttons.
 ```bash
 dotnet build
 dotnet test                       # needs Docker
+dotnet test --project tests/K.Fixer.Api.Tests -- --filter-class "*LoginTests"    # one class
 dotnet csharpier check .          # dotnet csharpier format . to fix
 scripts/inspect-code.sh           # JetBrains inspection (jb), must report nothing
 ```
@@ -150,7 +155,7 @@ scripts/add-migration.sh <Name>   # from the model, no running API or database n
 `NULL`, the reporter moves from `created_by_user_id` to `reported_by_id`, and requests saved without a building
 (`building_id = 0`, a bug in the old resident endpoint) get the building the reporter lived in when they reported
 it. If a request still has no known reporter or building, the migration stops and names the count; fix those
-rows by hand and start the API again.
+rows by hand and run the migration again.
 
 ## API changes against the previous version
 

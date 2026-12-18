@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.ComponentModel.DataAnnotations;
 using K.Fixer.Api.Common.Auth;
 using K.Fixer.Api.Common.Endpoints;
 using K.Fixer.Api.Common.Paging;
@@ -38,28 +37,24 @@ public static class GetBuildings
     > PlatformEndpoint(
         Guid companyId,
         [Description("Part of the name or address.")] string? search,
-        [Description(PageQuery.PageDescription), Range(1, PageQuery.MaxPage)] int? page,
-        [Description(PageQuery.PageSizeDescription), Range(1, PageQuery.MaxPageSize)] int? pageSize,
+        [AsParameters] PageQuery page,
         AppDbContext db,
         CancellationToken ct
     ) =>
         await db.FindCompanyIdAsync(companyId, ct) is { } id
-            ? TypedResults.Ok(await Page(db, id, search, PageQuery.Of(page, pageSize), ct))
+            ? TypedResults.Ok(await Page(db, id, search, page, ct))
             : TypedResults.NotFound();
 
     private static async Task<Ok<PageResponse<BuildingResponse>>> CompanyAdminEndpoint(
         [Description("Part of the name or address.")] string? search,
-        [Description(PageQuery.PageDescription), Range(1, PageQuery.MaxPage)] int? page,
-        [Description(PageQuery.PageSizeDescription), Range(1, PageQuery.MaxPageSize)] int? pageSize,
+        [AsParameters] PageQuery page,
         CurrentUser user,
         AppDbContext db,
         CancellationToken ct
     )
     {
         var actor = await db.GetActorAsync(user, ct);
-        return TypedResults.Ok(
-            await Page(db, actor.CompanyId, search, PageQuery.Of(page, pageSize), ct)
-        );
+        return TypedResults.Ok(await Page(db, actor.CompanyId, search, page, ct));
     }
 
     private static Task<PageResponse<BuildingResponse>> Page(
@@ -70,14 +65,13 @@ public static class GetBuildings
         CancellationToken ct
     )
     {
-        var query = db.Buildings.AsNoTracking().Where(b => b.CompanyId == companyId);
+        var pattern = Search.ContainsPattern(search);
 
-        if (Search.ContainsPattern(search) is { } pattern)
-            query = query.Where(b =>
-                EF.Functions.ILike(b.Name, pattern) || EF.Functions.ILike(b.Address, pattern)
-            );
-
-        return query
+        return db
+            .Buildings.Where(b => b.CompanyId == companyId)
+            .WhereIf(pattern is not null, b =>
+                EF.Functions.ILike(b.Name, pattern!) || EF.Functions.ILike(b.Address, pattern!)
+            )
             .OrderBy(b => b.Name)
             .ThenBy(b => b.Id)
             .Select(BuildingResponse.Projection)

@@ -62,8 +62,7 @@ public static class ReportRequest
                 .Users.Include(u => u.BuildingAssignments)
                 .SingleAsync(u => u.Id == actor.UserId, ct);
 
-            var buildingId =
-                resident.CurrentBuildingId(now)
+            var buildingId = resident.CurrentBuildingId(now)
                 ?? throw new DomainException(
                     "resident.no-building",
                     "You are not assigned to a building at the moment, so there is nowhere to file the request."
@@ -79,8 +78,9 @@ public static class ReportRequest
             db.MaintenanceRequests.Add(maintenanceRequest);
             await db.SaveChangesAsync(ct);
 
-            return await ResidentRequestResponse
-                .Project(db.MaintenanceRequests.Where(r => r.Id == maintenanceRequest.Id), db)
+            return await db
+                .MaintenanceRequests.Where(r => r.Id == maintenanceRequest.Id)
+                .ToResidentResponses(db)
                 .SingleAsync(ct);
         }
     }

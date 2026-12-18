@@ -56,8 +56,9 @@ public static class EditMyRequest
             );
             await db.SaveChangesAsync(ct);
 
-            return await ResidentRequestResponse
-                .Project(db.MaintenanceRequests.Where(r => r.Id == maintenanceRequest.Id), db)
+            return await db
+                .MaintenanceRequests.Where(r => r.Id == maintenanceRequest.Id)
+                .ToResidentResponses(db)
                 .SingleAsync(ct);
         }
     }

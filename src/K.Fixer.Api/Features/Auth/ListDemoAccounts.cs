@@ -41,12 +41,12 @@ public static class ListDemoAccounts
         {
             var accounts = new List<Response>();
             foreach (var role in DemoAccounts.Roles)
-                if (await DemoAccounts.FindAsync(db, role, ct) is { } account)
+                if (await db.FindDemoAccountAsync(role, ct) is { } account)
                     accounts.Add(
                         new Response(
-                            account.Role,
+                            role,
                             account.UserName,
-                            account.FullName,
+                            account.User.FullName,
                             account.CompanyName
                         )
                     );

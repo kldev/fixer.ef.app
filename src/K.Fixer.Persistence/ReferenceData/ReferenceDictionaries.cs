@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace K.Fixer.Persistence.ReferenceData;
 
 // Lookup tables for reports and people reading the database directly. The application works with the enums;
-// these rows mirror them (id = enum value) and are kept in sync at start-up by ReferenceDataSeeder.
+// these rows mirror them (id = enum value) and are kept in sync by ReferenceDataSeeder (K.Fixer.Seed).
 
 internal abstract class DictionaryRow
 {
@@ -67,13 +67,16 @@ internal sealed class MaintenancePriorityDictConfiguration
 
 internal static class DictionaryConfiguration
 {
-    public static void ConfigureDictionary<T>(this EntityTypeBuilder<T> builder)
+    extension<T>(EntityTypeBuilder<T> builder)
         where T : DictionaryRow
     {
-        builder.HasKey(x => x.Id);
-        builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
-        builder.Property(x => x.NameEn).HasColumnName("name_en").HasMaxLength(100).IsRequired();
-        builder.Property(x => x.NamePl).HasColumnName("name_pl").HasMaxLength(100);
+        public void ConfigureDictionary()
+        {
+            builder.HasKey(x => x.Id);
+            builder.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            builder.Property(x => x.NameEn).HasColumnName("name_en").HasMaxLength(100).IsRequired();
+            builder.Property(x => x.NamePl).HasColumnName("name_pl").HasMaxLength(100);
+        }
     }
 }
 

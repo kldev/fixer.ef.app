@@ -12,3 +12,4 @@ ConnectionStrings__Main="Host=localhost;Database=openapi" \
 
 cd web
 npx orval --config orval.config.ts
+npx prettier --write --log-level warn src/app/api

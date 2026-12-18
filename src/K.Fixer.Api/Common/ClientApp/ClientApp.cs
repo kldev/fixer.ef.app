@@ -16,26 +16,29 @@ internal static partial class ClientApp
 
     private const string IndexFile = "index.html";
 
-    public static IServiceCollection AddClientApp(this IServiceCollection services) =>
-        services.Configure<RouteOptions>(o =>
-            o.SetParameterPolicy<ClientRouteConstraint>(ConstraintName)
-        );
-
-    /// <summary>Before authentication: the client's files are public, the API behind them is not.</summary>
-    public static WebApplication UseClientAppFiles(this WebApplication app)
+    extension(WebApplicationBuilder builder)
     {
-        app.UseDefaultFiles();
-        app.UseStaticFiles(Files);
-        return app;
+        public void AddClientApp() =>
+            builder.Services.Configure<RouteOptions>(o =>
+                o.SetParameterPolicy<ClientRouteConstraint>(ConstraintName)
+            );
     }
 
-    public static WebApplication MapClientAppFallback(this WebApplication app)
+    extension(WebApplication app)
     {
-        app.MapFallbackToFile(FallbackRoute, IndexFile, Files)
-            .WithMetadata(new HttpMethodMetadata([HttpMethods.Get, HttpMethods.Head]))
-            .AllowAnonymous()
-            .ExcludeFromDescription();
-        return app;
+        /// <summary>Before authentication: the client's files are public, the API behind them is not.</summary>
+        public void UseClientAppFiles()
+        {
+            app.UseDefaultFiles();
+            app.UseStaticFiles(Files);
+        }
+
+        /// <summary>Every other GET is the client's route: index.html, and the client router takes it from there.</summary>
+        public void MapClientApp() =>
+            app.MapFallbackToFile(FallbackRoute, IndexFile, Files)
+                .WithMetadata(new HttpMethodMetadata([HttpMethods.Get, HttpMethods.Head]))
+                .AllowAnonymous()
+                .ExcludeFromDescription();
     }
 
     private static readonly StaticFileOptions Files = new()
