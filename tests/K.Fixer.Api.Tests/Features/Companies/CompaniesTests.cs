@@ -121,7 +121,10 @@ public sealed class CompaniesTests(ApiFactory api)
     public async Task ShouldReturnNotFoundForUnknownCompany()
     {
         // Act
-        var get = await Admin.GetAsync(ApiEndpoints.Companies.ById(Guid.NewGuid()));
+        var get = await Admin.GetAsync(
+            ApiEndpoints.Companies.ById(Guid.NewGuid()),
+            TestContext.Current.CancellationToken
+        );
         var update = await Admin.PutJsonAsync(
             ApiEndpoints.Companies.ById(Guid.NewGuid()),
             NewCompany()
@@ -156,7 +159,10 @@ public sealed class CompaniesTests(ApiFactory api)
     public async Task ShouldRejectPageSizeOutOfRange()
     {
         // Act
-        var response = await Admin.GetAsync($"{ApiEndpoints.Companies.List}?pageSize=1000");
+        var response = await Admin.GetAsync(
+            $"{ApiEndpoints.Companies.List}?pageSize=1000",
+            TestContext.Current.CancellationToken
+        );
 
         // Assert
         await response.AssertValidationErrorAsync("PageSize");
@@ -170,8 +176,9 @@ public sealed class CompaniesTests(ApiFactory api)
 
         // Act
         var asCompanyAdmin = await api.ClientFor(company.Admin)
-            .GetAsync(ApiEndpoints.Companies.List);
-        var anonymous = await api.CreateClient().GetAsync(ApiEndpoints.Companies.List);
+            .GetAsync(ApiEndpoints.Companies.List, TestContext.Current.CancellationToken);
+        var anonymous = await api.CreateClient()
+            .GetAsync(ApiEndpoints.Companies.List, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.Forbidden, asCompanyAdmin.StatusCode);
@@ -184,10 +191,8 @@ public sealed class CompaniesTests(ApiFactory api)
         // Arrange
         var company = await api.CreateCompanyAsync();
         var other = await api.CreateCompanyAsync();
-        var locked = await api.AddUserAsync(
-            company,
-            UserRole.Technician,
-            u => u.Lock(api.Clock.GetUtcNow())
+        var locked = await api.AddUserAsync(company, UserRole.Technician, u =>
+            u.Lock(api.Clock.GetUtcNow())
         );
 
         // Act

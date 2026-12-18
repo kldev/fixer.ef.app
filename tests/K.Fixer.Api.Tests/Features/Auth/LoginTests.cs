@@ -93,10 +93,8 @@ public sealed class LoginTests(ApiFactory api)
     {
         // Arrange
         var company = await api.CreateCompanyAsync();
-        var locked = await api.AddUserAsync(
-            company,
-            UserRole.Technician,
-            u => u.Lock(api.Clock.GetUtcNow())
+        var locked = await api.AddUserAsync(company, UserRole.Technician, u =>
+            u.Lock(api.Clock.GetUtcNow())
         );
         var client = api.CreateClient();
 
@@ -134,7 +132,8 @@ public sealed class LoginTests(ApiFactory api)
     public async Task ShouldRejectAnonymousCallToMe()
     {
         // Act
-        var response = await api.CreateClient().GetAsync(ApiEndpoints.Auth.Me);
+        var response = await api.CreateClient()
+            .GetAsync(ApiEndpoints.Auth.Me, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
@@ -154,7 +153,10 @@ public sealed class LoginTests(ApiFactory api)
         });
 
         // Act
-        var response = await client.GetAsync(ApiEndpoints.MyCompany.Buildings);
+        var response = await client.GetAsync(
+            ApiEndpoints.MyCompany.Buildings,
+            TestContext.Current.CancellationToken
+        );
 
         // Assert
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
@@ -173,7 +175,10 @@ public sealed class TokenLifetimeTests(ApiFactory api)
 
         // Act
         api.Clock.Advance(TimeSpan.FromHours(7));
-        var response = await client.GetAsync(ApiEndpoints.Auth.Me);
+        var response = await client.GetAsync(
+            ApiEndpoints.Auth.Me,
+            TestContext.Current.CancellationToken
+        );
 
         // Assert
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);

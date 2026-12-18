@@ -35,16 +35,10 @@ public static class GetTechnicians
         Guid companyId,
         AppDbContext db,
         CancellationToken ct
-    )
-    {
-        var id = await db
-            .Companies.Where(c => c.Gid == companyId)
-            .Select(c => (long?)c.Id)
-            .SingleOrDefaultAsync(ct);
-        return id is { } found
-            ? TypedResults.Ok(await Technicians(db, found, ct))
+    ) =>
+        await db.FindCompanyIdAsync(companyId, ct) is { } id
+            ? TypedResults.Ok(await Technicians(db, id, ct))
             : TypedResults.NotFound();
-    }
 
     private static async Task<Ok<IReadOnlyList<Response>>> CompanyAdminEndpoint(
         CurrentUser user,
@@ -62,8 +56,7 @@ public static class GetTechnicians
         CancellationToken ct
     ) =>
         await db
-            .Users.AsNoTracking()
-            .Where(u => u.CompanyId == companyId && u.Role == UserRole.Technician)
+            .Users.Where(u => u.CompanyId == companyId && u.Role == UserRole.Technician)
             .OrderBy(u => u.FullName)
             .Select(u => new Response(u.Gid, u.FullName, u.Email, u.IsActive && !u.IsLocked))
             .ToListAsync(ct);

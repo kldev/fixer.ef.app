@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 
 # The compose healthcheck calls curl, and the aspnet image does not ship it.
 RUN apt-get update \
@@ -23,7 +23,7 @@ COPY web/ ./
 
 RUN npm run build
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 
 # The Husky target in K.Fixer.Api.csproj installs git hooks; there is no git here.
 ENV HUSKY=0

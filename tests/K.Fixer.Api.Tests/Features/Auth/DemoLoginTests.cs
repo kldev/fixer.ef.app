@@ -64,7 +64,10 @@ public sealed class DemoLoginTests(ApiFactory api)
         var client = api.CreateClient();
 
         // Act
-        var list = await client.GetAsync(ApiEndpoints.Auth.DemoAccounts);
+        var list = await client.GetAsync(
+            ApiEndpoints.Auth.DemoAccounts,
+            TestContext.Current.CancellationToken
+        );
         var login = await client.PostJsonAsync(
             ApiEndpoints.Auth.DemoLogin,
             new DemoLogin.Request(UserRole.CompanyAdmin)

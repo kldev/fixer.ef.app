@@ -5,7 +5,8 @@ using K.Fixer.Domain.Users;
 namespace K.Fixer.Api.Common.Auth;
 
 /// <summary>
-/// The signed-in user as the token describes them. Endpoints take it as a parameter; the claims are read here only.
+/// The signed-in user as the token describes them: what <see cref="AccessTokenIssuer"/> writes into a token and what
+/// endpoints take as a parameter. The claims are read here only.
 /// </summary>
 public sealed record CurrentUser(
     Guid UserId,

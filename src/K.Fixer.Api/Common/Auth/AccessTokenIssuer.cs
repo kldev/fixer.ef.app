@@ -1,5 +1,4 @@
 using System.Text;
-using K.Fixer.Domain.Users;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -12,13 +11,7 @@ internal sealed class AccessTokenIssuer(IOptions<JwtOptions> options, TimeProvid
 {
     private readonly JsonWebTokenHandler _handler = new();
 
-    public AccessToken Issue(
-        Guid userId,
-        UserRole role,
-        string fullName,
-        string? email,
-        Guid? companyId
-    )
+    public AccessToken Issue(CurrentUser user)
     {
         var jwt = options.Value;
         var now = clock.GetUtcNow();
@@ -26,14 +19,14 @@ internal sealed class AccessTokenIssuer(IOptions<JwtOptions> options, TimeProvid
 
         var claims = new Dictionary<string, object>
         {
-            [AppClaims.Subject] = userId.ToString(),
-            [AppClaims.Role] = role.ToString(),
-            [AppClaims.Name] = fullName,
+            [AppClaims.Subject] = user.UserId.ToString(),
+            [AppClaims.Role] = user.Role.ToString(),
+            [AppClaims.Name] = user.FullName,
         };
-        if (email is not null)
+        if (user.Email is { } email)
             claims[AppClaims.Email] = email;
-        if (companyId is { } company)
-            claims[AppClaims.CompanyId] = company.ToString();
+        if (user.CompanyId is { } companyId)
+            claims[AppClaims.CompanyId] = companyId.ToString();
 
         var token = _handler.CreateToken(
             new SecurityTokenDescriptor

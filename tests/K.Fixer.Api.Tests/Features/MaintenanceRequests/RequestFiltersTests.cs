@@ -1,8 +1,10 @@
+using System.Net;
 using K.Fixer.Api.Common.Paging;
 using K.Fixer.Api.Features.MaintenanceRequests;
 using K.Fixer.Api.Tests.Infrastructure;
 using K.Fixer.Domain.Maintenance;
 using K.Fixer.Domain.Users;
+using Microsoft.AspNetCore.Hosting;
 
 namespace K.Fixer.Api.Tests.Features.MaintenanceRequests;
 
@@ -47,17 +49,11 @@ public sealed class RequestFiltersTests(ApiFactory api)
         // Arrange
         var company = await api.CreateCompanyAsync();
         var other = await api.AddUserAsync(company, UserRole.Technician);
-        var mine = await ReportAsync(
-            company,
-            "Leaking tap",
-            1,
-            (r, at) => r.AssignTo(company.Technician.Id, company.Admin.Id, at)
+        var mine = await ReportAsync(company, "Leaking tap", 1, (r, at) =>
+            r.AssignTo(company.Technician.Id, company.Admin.Id, at)
         );
-        var theirs = await ReportAsync(
-            company,
-            "Broken lift",
-            2,
-            (r, at) => r.AssignTo(other.Id, company.Admin.Id, at)
+        var theirs = await ReportAsync(company, "Broken lift", 2, (r, at) =>
+            r.AssignTo(other.Id, company.Admin.Id, at)
         );
         var open = await ReportAsync(company, "Cold radiator", 3);
         var client = api.ClientFor(company.Admin);
@@ -121,11 +117,8 @@ public sealed class RequestFiltersTests(ApiFactory api)
         var company = await api.CreateCompanyAsync();
         var today = DateOnly.FromDateTime(api.Clock.GetUtcNow().UtcDateTime);
         var recent = await ReportAsync(company, "Recent", 1);
-        var urgent = await ReportAsync(
-            company,
-            "Urgent",
-            5,
-            (r, at) => r.ChangePriority(MaintenancePriority.Urgent, company.Admin.Id, at)
+        var urgent = await ReportAsync(company, "Urgent", 5, (r, at) =>
+            r.ChangePriority(MaintenancePriority.Urgent, company.Admin.Id, at)
         );
         var old = await ReportAsync(company, "Old", 10);
         var client = api.ClientFor(company.Admin);
@@ -164,25 +157,84 @@ public sealed class RequestFiltersTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task ShouldSortByPriorityFromUrgentToLowAndNewestFirstWithinOne()
+    {
+        // Arrange - reported in an order that is neither the expected one nor the alphabetical one
+        var company = await api.CreateCompanyAsync();
+        Task<Guid> Report(MaintenancePriority priority, int daysAgo) =>
+            ReportAsync(company, $"{priority}", daysAgo, (r, at) =>
+                r.ChangePriority(priority, company.Admin.Id, at)
+            );
+        var low = await Report(MaintenancePriority.Low, 1);
+        var olderHigh = await Report(MaintenancePriority.High, 5);
+        var medium = await Report(MaintenancePriority.Medium, 2);
+        var urgent = await Report(MaintenancePriority.Urgent, 4);
+        var newerHigh = await Report(MaintenancePriority.High, 3);
+
+        // Act
+        var ids = await IdsAsync<GetCompanyRequests.Response>(
+            api.ClientFor(company.Admin),
+            $"{ApiEndpoints.MyCompany.Requests}?sort=Priority",
+            r => r.RequestId
+        );
+
+        // Assert
+        Assert.Equal([urgent, newerHigh, olderHigh, medium, low], ids);
+    }
+
+    [Fact]
+    public async Task ShouldAcceptTheLastDayThereIsAsTheEndOfTheRange()
+    {
+        // Arrange
+        var company = await api.CreateCompanyAsync();
+        var request = await ReportAsync(company, "Leak", 1);
+
+        // Act
+        var ids = await IdsAsync<GetCompanyRequests.Response>(
+            api.ClientFor(company.Admin),
+            $"{ApiEndpoints.MyCompany.Requests}?to=9999-12-31",
+            r => r.RequestId
+        );
+
+        // Assert
+        Assert.Equal([request], ids);
+    }
+
+    [Theory]
+    [InlineData("Testing")]
+    [InlineData("Development")]
+    public async Task ShouldRefuseAnUnknownSortAsABadRequestInEveryEnvironment(string environment)
+    {
+        // Arrange
+        var company = await api.CreateCompanyAsync();
+        await using var host = api.WithWebHostBuilder(b => b.UseEnvironment(environment));
+        var client = host.CreateClient();
+        client.DefaultRequestHeaders.Authorization = api.ClientFor(
+            company.Admin
+        ).DefaultRequestHeaders.Authorization;
+
+        // Act
+        var response = await client.GetAsync(
+            $"{ApiEndpoints.MyCompany.Requests}?sort=Nope",
+            TestContext.Current.CancellationToken
+        );
+
+        // Assert
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task ShouldSearchAndFilterTheResidentsAndTheTechniciansLists()
     {
         // Arrange
         var company = await api.CreateCompanyAsync();
-        var leak = await ReportAsync(
-            company,
-            "Leak in the bathroom",
-            1,
-            (r, at) =>
-            {
-                r.AssignTo(company.Technician.Id, company.Admin.Id, at);
-                r.ChangePriority(MaintenancePriority.High, company.Admin.Id, at);
-            }
-        );
-        var door = await ReportAsync(
-            company,
-            "Door squeaks",
-            2,
-            (r, at) => r.AssignTo(company.Technician.Id, company.Admin.Id, at)
+        var leak = await ReportAsync(company, "Leak in the bathroom", 1, (r, at) =>
+        {
+            r.AssignTo(company.Technician.Id, company.Admin.Id, at);
+            r.ChangePriority(MaintenancePriority.High, company.Admin.Id, at);
+        });
+        var door = await ReportAsync(company, "Door squeaks", 2, (r, at) =>
+            r.AssignTo(company.Technician.Id, company.Admin.Id, at)
         );
 
         // Act + Assert - resident

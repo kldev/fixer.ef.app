@@ -1,5 +1,3 @@
-using System.ComponentModel;
-using System.ComponentModel.DataAnnotations;
 using K.Fixer.Api.Common.Auth;
 using K.Fixer.Api.Common.Endpoints;
 using K.Fixer.Api.Common.Paging;
@@ -35,14 +33,8 @@ public static class GetAssignedRequests
             .ProducesStandardErrors();
 
     private static async Task<Ok<PageResponse<Response>>> Endpoint(
-        [Description(RequestFilters.SearchDescription), MaxLength(100)] string? search,
-        [Description(RequestFilters.StatusDescription)] MaintenanceStatus? status,
-        [Description(RequestFilters.PriorityDescription)] MaintenancePriority? priority,
-        [Description(RequestFilters.FromDescription)] DateOnly? from,
-        [Description(RequestFilters.ToDescription)] DateOnly? to,
-        [Description(RequestFilters.SortDescription)] RequestSort? sort,
-        [Description(PageQuery.PageDescription), Range(1, PageQuery.MaxPage)] int? page,
-        [Description(PageQuery.PageSizeDescription), Range(1, PageQuery.MaxPageSize)] int? pageSize,
+        [AsParameters] RequestQuery query,
+        [AsParameters] PageQuery page,
         CurrentUser user,
         AppDbContext db,
         CancellationToken ct
@@ -50,10 +42,19 @@ public static class GetAssignedRequests
     {
         var actor = await db.GetActorAsync(user, ct);
 
-        var requests = db.AssignedTo(actor.UserId).Filter(db, search, status, priority, from, to);
+        var result = await db.AssignedTo(actor.UserId)
+            .Filter(db, query)
+            .Sort(query.Sort)
+            .ToRows(db)
+            .ToPageAsync(page, ct);
 
-        var result = await (
-            from r in requests.Sort(sort)
+        return TypedResults.Ok(result);
+    }
+
+    extension(IQueryable<MaintenanceRequest> requests)
+    {
+        private IQueryable<Response> ToRows(AppDbContext db) =>
+            from r in requests
             join b in db.Buildings on r.BuildingId equals b.Id
             select new Response(
                 r.Gid,
@@ -66,9 +67,6 @@ public static class GetAssignedRequests
                 r.CreatedAt,
                 r.StartedAt,
                 r.CompletedAt
-            )
-        ).ToPageAsync(PageQuery.Of(page, pageSize), ct);
-
-        return TypedResults.Ok(result);
+            );
     }
 }

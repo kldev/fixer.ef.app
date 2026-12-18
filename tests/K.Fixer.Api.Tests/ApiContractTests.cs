@@ -35,8 +35,10 @@ public sealed class ApiContractTests(ApiFactory api)
     public async Task ShouldAnswerHealthChecksWithoutSigningIn()
     {
         // Act
-        var live = await api.CreateClient().GetAsync("/health/live");
-        var ready = await api.CreateClient().GetAsync("/health/ready");
+        var live = await api.CreateClient()
+            .GetAsync("/health/live", TestContext.Current.CancellationToken);
+        var ready = await api.CreateClient()
+            .GetAsync("/health/ready", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, live.StatusCode);
@@ -47,7 +49,8 @@ public sealed class ApiContractTests(ApiFactory api)
     public async Task ShouldHideTheApiDocumentationOutsideDevelopment()
     {
         // Act
-        var response = await api.ClientFor(TestData.PlatformAdmin).GetAsync("/openapi/v1.json");
+        var response = await api.ClientFor(TestData.PlatformAdmin)
+            .GetAsync("/openapi/v1.json", TestContext.Current.CancellationToken);
         var routes = api
             .Services.GetRequiredService<EndpointDataSource>()
             .Endpoints.OfType<RouteEndpoint>()
@@ -55,9 +58,8 @@ public sealed class ApiContractTests(ApiFactory api)
 
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        Assert.DoesNotContain(
-            routes,
-            r => r.Contains("openapi") || r.StartsWith("/docs", StringComparison.Ordinal)
+        Assert.DoesNotContain(routes, r =>
+            r.Contains("openapi") || r.StartsWith("/docs", StringComparison.Ordinal)
         );
     }
 
@@ -70,8 +72,10 @@ public sealed class ApiContractTests(ApiFactory api)
         );
 
         // Act
-        var response = await withDocs.CreateClient().GetAsync("/openapi/v1.json");
-        var body = await response.Content.ReadAsStringAsync();
+        var response = await withDocs
+            .CreateClient()
+            .GetAsync("/openapi/v1.json", TestContext.Current.CancellationToken);
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.True(response.IsSuccessStatusCode, body);
         using var document = JsonDocument.Parse(body);
 
@@ -135,7 +139,7 @@ public sealed class ApiContractTests(ApiFactory api)
     {
         // Act
         var response = await api.ClientFor(TestData.PlatformAdmin)
-            .GetAsync($"{ApiEndpoints.Base}/nothing-here");
+            .GetAsync($"{ApiEndpoints.Base}/nothing-here", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);

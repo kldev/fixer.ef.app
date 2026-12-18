@@ -11,7 +11,7 @@
  * OpenAPI spec version: v1
  */
 
-export type RequestSort = (typeof RequestSort)[keyof typeof RequestSort] | null;
+export type RequestSort = (typeof RequestSort)[keyof typeof RequestSort];
 
 export const RequestSort = {
   Newest: 'Newest',

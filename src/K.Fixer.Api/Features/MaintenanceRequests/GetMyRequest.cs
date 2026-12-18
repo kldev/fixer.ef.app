@@ -25,8 +25,9 @@ public static class GetMyRequest
     )
     {
         var actor = await db.GetActorAsync(user, ct);
-        var request = await ResidentRequestResponse
-            .Project(db.ReportedBy(actor.UserId).Where(r => r.Gid == requestId), db)
+        var request = await db.ReportedBy(actor.UserId)
+            .Where(r => r.Gid == requestId)
+            .ToResidentResponses(db)
             .SingleOrDefaultAsync(ct);
 
         return request is null ? TypedResults.NotFound() : TypedResults.Ok(request);

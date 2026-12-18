@@ -28,28 +28,30 @@ public sealed record CompanyRequest(
 
 internal static class CompanyUniqueness
 {
-    /// <summary>Friendly 409 before the unique index would answer with a generic one.</summary>
-    public static async Task EnsureUniqueAsync(
-        this AppDbContext db,
-        CompanyDetails details,
-        long? exceptCompanyId,
-        CancellationToken ct
-    )
+    extension(AppDbContext db)
     {
-        var name = details.Name.Trim();
-        var taxId = details.TaxId.Trim();
-        var others = db.Companies.IgnoreQueryFilters().Where(c => c.Id != exceptCompanyId);
+        /// <summary>Friendly 409 before the unique index would answer with a generic one.</summary>
+        public async Task EnsureUniqueAsync(
+            CompanyDetails details,
+            long? exceptCompanyId,
+            CancellationToken ct
+        )
+        {
+            var name = details.Name.Trim();
+            var taxId = details.TaxId.Trim();
+            var others = db.Companies.IgnoreQueryFilters().Where(c => c.Id != exceptCompanyId);
 
-        if (await others.AnyAsync(c => c.Name == name, ct))
-            throw new DomainException(
-                "company.name-taken",
-                $"A company named '{name}' already exists."
-            );
+            if (await others.AnyAsync(c => c.Name == name, ct))
+                throw new DomainException(
+                    "company.name-taken",
+                    $"A company named '{name}' already exists."
+                );
 
-        if (await others.AnyAsync(c => c.TaxId == taxId, ct))
-            throw new DomainException(
-                "company.tax-id-taken",
-                $"A company with tax ID '{taxId}' already exists."
-            );
+            if (await others.AnyAsync(c => c.TaxId == taxId, ct))
+                throw new DomainException(
+                    "company.tax-id-taken",
+                    $"A company with tax ID '{taxId}' already exists."
+                );
+        }
     }
 }

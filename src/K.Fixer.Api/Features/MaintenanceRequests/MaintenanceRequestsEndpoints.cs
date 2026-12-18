@@ -23,7 +23,9 @@ internal sealed class MaintenanceRequestsEndpoints : IEndpointGroup
         GetCompanyRequest.Map(company);
         AssignTechnician.Map(company);
         ChangePriority.Map(company);
-        CompanyRequestActions.Map(company);
+        CancelRequest.Map(company);
+        CloseRequest.Map(company);
+        ReopenRequest.Map(company);
 
         var technician = app.MapGroup("")
             .WithTags(ApiTags.TechnicianRequests)

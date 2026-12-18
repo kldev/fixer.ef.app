@@ -13,8 +13,9 @@ public sealed class ClientAppTests(ApiFactory api)
     public async Task ShouldServeTheClientWithoutSigningIn(string path)
     {
         // Act
-        var response = await api.CreateClient().GetAsync(path);
-        var body = await response.Content.ReadAsStringAsync();
+        var response = await api.CreateClient()
+            .GetAsync(path, TestContext.Current.CancellationToken);
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -27,7 +28,8 @@ public sealed class ClientAppTests(ApiFactory api)
     public async Task ShouldLetTheBrowserKeepHashedBundles()
     {
         // Act
-        var response = await api.CreateClient().GetAsync("/chunk-7BW3Wg2l.js");
+        var response = await api.CreateClient()
+            .GetAsync("/chunk-7BW3Wg2l.js", TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -42,8 +44,9 @@ public sealed class ClientAppTests(ApiFactory api)
     public async Task ShouldNotAnswerApiOrFilePathsWithTheClient(string path)
     {
         // Act - signed in: anonymously the fallback authorization policy answers 401 before routing says 404.
-        var response = await api.ClientFor(TestData.PlatformAdmin).GetAsync(path);
-        var body = await response.Content.ReadAsStringAsync();
+        var response = await api.ClientFor(TestData.PlatformAdmin)
+            .GetAsync(path, TestContext.Current.CancellationToken);
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
@@ -55,7 +58,7 @@ public sealed class ClientAppTests(ApiFactory api)
     {
         // Act
         var response = await api.ClientFor(TestData.PlatformAdmin)
-            .PostAsync(ApiEndpoints.Auth.Me, null);
+            .PostAsync(ApiEndpoints.Auth.Me, null, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.MethodNotAllowed, response.StatusCode);
@@ -65,7 +68,8 @@ public sealed class ClientAppTests(ApiFactory api)
     public async Task ShouldNotServeTheClientForOtherMethods()
     {
         // Act
-        var response = await api.CreateClient().PostAsync("/requests", null);
+        var response = await api.CreateClient()
+            .PostAsync("/requests", null, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.NotEqual(HttpStatusCode.OK, response.StatusCode);

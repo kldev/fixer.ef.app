@@ -1,10 +1,7 @@
-using System.ComponentModel;
-using System.ComponentModel.DataAnnotations;
 using K.Fixer.Api.Common.Auth;
 using K.Fixer.Api.Common.Endpoints;
 using K.Fixer.Api.Common.Paging;
 using K.Fixer.Api.Common.Persistence;
-using K.Fixer.Domain.Maintenance;
 using K.Fixer.Persistence;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -24,14 +21,8 @@ public static class GetMyRequests
             .ProducesStandardErrors();
 
     private static async Task<Ok<PageResponse<ResidentRequestResponse>>> Endpoint(
-        [Description(RequestFilters.SearchDescription), MaxLength(100)] string? search,
-        [Description(RequestFilters.StatusDescription)] MaintenanceStatus? status,
-        [Description(RequestFilters.PriorityDescription)] MaintenancePriority? priority,
-        [Description(RequestFilters.FromDescription)] DateOnly? from,
-        [Description(RequestFilters.ToDescription)] DateOnly? to,
-        [Description(RequestFilters.SortDescription)] RequestSort? sort,
-        [Description(PageQuery.PageDescription), Range(1, PageQuery.MaxPage)] int? page,
-        [Description(PageQuery.PageSizeDescription), Range(1, PageQuery.MaxPageSize)] int? pageSize,
+        [AsParameters] RequestQuery query,
+        [AsParameters] PageQuery page,
         CurrentUser user,
         AppDbContext db,
         CancellationToken ct
@@ -39,13 +30,11 @@ public static class GetMyRequests
     {
         var actor = await db.GetActorAsync(user, ct);
 
-        var requests = db.ReportedBy(actor.UserId)
-            .Filter(db, search, status, priority, from, to)
-            .Sort(sort);
-
-        var result = await ResidentRequestResponse
-            .Project(requests, db)
-            .ToPageAsync(PageQuery.Of(page, pageSize), ct);
+        var result = await db.ReportedBy(actor.UserId)
+            .Filter(db, query)
+            .Sort(query.Sort)
+            .ToResidentResponses(db)
+            .ToPageAsync(page, ct);
 
         return TypedResults.Ok(result);
     }

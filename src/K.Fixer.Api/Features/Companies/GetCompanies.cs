@@ -1,5 +1,4 @@
 using System.ComponentModel;
-using System.ComponentModel.DataAnnotations;
 using K.Fixer.Api.Common.Endpoints;
 using K.Fixer.Api.Common.Paging;
 using K.Fixer.Api.Common.Persistence;
@@ -25,27 +24,22 @@ public static class GetCompanies
     private static async Task<Ok<PageResponse<CompanyResponse>>> Endpoint(
         [Description("Part of the name or tax ID.")] string? search,
         [Description("true: only active companies; false: only deactivated ones.")] bool? active,
-        [Description(PageQuery.PageDescription), Range(1, PageQuery.MaxPage)] int? page,
-        [Description(PageQuery.PageSizeDescription), Range(1, PageQuery.MaxPageSize)] int? pageSize,
+        [AsParameters] PageQuery page,
         AppDbContext db,
         CancellationToken ct
     )
     {
-        var query = db.Companies.AsNoTracking();
+        var pattern = Search.ContainsPattern(search);
 
-        if (Search.ContainsPattern(search) is { } pattern)
-            query = query.Where(c =>
-                EF.Functions.ILike(c.Name, pattern) || EF.Functions.ILike(c.TaxId, pattern)
-            );
-
-        if (active is { } isActive)
-            query = query.Where(c => c.IsActive == isActive);
-
-        var result = await query
+        var result = await db
+            .Companies.WhereIf(pattern is not null, c =>
+                EF.Functions.ILike(c.Name, pattern!) || EF.Functions.ILike(c.TaxId, pattern!)
+            )
+            .WhereIf(active is not null, c => c.IsActive == active)
             .OrderBy(c => c.Name)
             .ThenBy(c => c.Id)
             .Select(CompanyResponse.Projection)
-            .ToPageAsync(PageQuery.Of(page, pageSize), ct);
+            .ToPageAsync(page, ct);
 
         return TypedResults.Ok(result);
     }

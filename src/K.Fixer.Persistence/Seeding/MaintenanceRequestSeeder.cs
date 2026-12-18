@@ -1,14 +1,15 @@
 using K.Fixer.Domain.Maintenance;
 using K.Fixer.Domain.Users;
+using K.Fixer.Persistence.Queries;
 using K.Fixer.Persistence.Seeding.FixedValue;
 using Microsoft.EntityFrameworkCore;
 
 namespace K.Fixer.Persistence.Seeding;
 
 /// <summary>
-/// Maintenance requests for the showcase, in every company with residents: reported by its residents in the building they lived in at the
-/// time, and moved through the domain methods (assign, start, complete, close, reopen, cancel), so status, history,
-/// dates and the assigned technician are as the API would leave them. Fixed seed: the same rows every time.
+/// Maintenance requests for the showcase, in every company with residents: reported by its residents in the building
+/// they lived in at the time, and moved through the domain methods (assign, start, complete, close, reopen, cancel),
+/// so status, history, dates and the assigned technician are as the API would leave them. Fixed seed: the same rows every time.
 /// </summary>
 internal static class MaintenanceRequestSeeder
 {
@@ -75,43 +76,43 @@ internal static class MaintenanceRequestSeeder
             return;
 
         // Who can act for each company: active admins and technicians who can sign in.
-        var staff = (
-            await db
-                .Users.AsNoTracking()
-                .Where(u =>
-                    u.IsActive
-                    && !u.IsLocked
-                    && (u.Role == UserRole.CompanyAdmin || u.Role == UserRole.Technician)
+        var actors = await db
+            .Users.WhoCanSignIn()
+            .Where(u => u.Role == UserRole.CompanyAdmin || u.Role == UserRole.Technician)
+            .Select(u => new
+            {
+                u.Id,
+                u.CompanyId,
+                u.Role,
+            })
+            .ToListAsync(ct);
+        var staff = actors
+            .GroupBy(u => u.CompanyId)
+            .ToDictionary(
+                company => company.Key,
+                company => new Staff(
+                    [.. company.Where(u => u.Role == UserRole.CompanyAdmin).Select(u => u.Id)],
+                    [.. company.Where(u => u.Role == UserRole.Technician).Select(u => u.Id)]
                 )
-                .Select(u => new
-                {
-                    u.Id,
-                    u.CompanyId,
-                    u.Role,
-                })
-                .ToListAsync(ct)
-        ).GroupBy(u => u.CompanyId).ToDictionary(g => g.Key, g => new Staff(g.Where(u => u.Role == UserRole.CompanyAdmin).Select(u => u.Id).ToArray(), g.Where(u => u.Role == UserRole.Technician).Select(u => u.Id).ToArray()));
+            );
 
         // Every stay of every resident: a request is reported from the building the resident lived in then.
-        var stays = (
-            await db
-                .Users.AsNoTracking()
-                .Where(u => u.Role == UserRole.Resident)
-                .SelectMany(u =>
-                    u.BuildingAssignments.Select(a => new Stay(
-                        u.CompanyId,
-                        u.Id,
-                        a.BuildingId,
-                        a.FromDate,
-                        a.ToDate
-                    ))
-                )
-                .ToListAsync(ct)
-        )
+        var everyStay = await db
+            .Users.Where(u => u.Role == UserRole.Resident)
+            .SelectMany(u =>
+                u.BuildingAssignments.Select(a => new Stay(
+                    u.CompanyId,
+                    u.Id,
+                    a.BuildingId,
+                    a.FromDate,
+                    a.ToDate
+                ))
+            )
+            .ToListAsync(ct);
+        var stays = everyStay
             .Where(s =>
-                staff.TryGetValue(s.CompanyId, out var x)
-                && x.Admins.Length > 0
-                && x.Technicians.Length > 0
+                staff.GetValueOrDefault(s.CompanyId)
+                    is { Admins.Length: > 0, Technicians.Length: > 0 }
             )
             .ToList();
 

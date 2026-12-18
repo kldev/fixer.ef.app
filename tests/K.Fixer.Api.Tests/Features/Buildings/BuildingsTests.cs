@@ -141,9 +141,9 @@ public sealed class BuildingsTests(ApiFactory api)
 
         // Act
         var asResident = await api.ClientFor(company.Resident)
-            .GetAsync(ApiEndpoints.MyCompany.Buildings);
+            .GetAsync(ApiEndpoints.MyCompany.Buildings, TestContext.Current.CancellationToken);
         var asPlatform = await api.ClientFor(TestData.PlatformAdmin)
-            .GetAsync(ApiEndpoints.MyCompany.Buildings);
+            .GetAsync(ApiEndpoints.MyCompany.Buildings, TestContext.Current.CancellationToken);
 
         // Assert
         Assert.Equal(HttpStatusCode.Forbidden, asResident.StatusCode);

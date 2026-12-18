@@ -8,18 +8,20 @@ internal interface IHandler;
 
 internal static class HandlerRegistration
 {
-    public static IServiceCollection AddHandlers(this IServiceCollection services)
+    extension(IServiceCollection services)
     {
-        var handlers = typeof(Program)
-            .Assembly.GetTypes()
-            .Where(t =>
-                t.IsAssignableTo(typeof(IHandler)) && t is { IsInterface: false, IsAbstract: false }
-            );
+        public void AddHandlers()
+        {
+            var handlers = typeof(Program)
+                .Assembly.GetTypes()
+                .Where(t =>
+                    t.IsAssignableTo(typeof(IHandler))
+                    && t is { IsInterface: false, IsAbstract: false }
+                );
 
-        // Scoped: handlers take AppDbContext, which is scoped.
-        foreach (var handler in handlers)
-            services.AddScoped(handler);
-
-        return services;
+            // Scoped: handlers take AppDbContext, which is scoped.
+            foreach (var handler in handlers)
+                services.AddScoped(handler);
+        }
     }
 }

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using K.Fixer.Api.Common.Auth;
+using K.Fixer.Api.Common.Errors;
 using K.Fixer.Api.Common.Handlers;
 using K.Fixer.Domain.Users;
 using K.Fixer.Persistence;
@@ -25,7 +26,18 @@ public static class Login
         UserRole Role,
         string FullName,
         Guid? CompanyId
-    );
+    )
+    {
+        internal static Response For(CurrentUser user, AccessToken token) =>
+            new(
+                token.Value,
+                token.ExpiresAt,
+                user.UserId,
+                user.Role,
+                user.FullName,
+                user.CompanyId
+            );
+    }
 
     // POST /api/v1/auth/login - exchanges credentials for an access token.
     internal static void Map(RouteGroupBuilder group) =>
@@ -49,18 +61,15 @@ public static class Login
         await handler.Handle(request, ct) switch
         {
             Outcome.Success success => TypedResults.Ok(success.Response),
-            Outcome.Disabled => TypedResults.Problem(
-                title: "The account is disabled or locked.",
-                statusCode: StatusCodes.Status403Forbidden,
-                extensions: new Dictionary<string, object?> { ["code"] = "auth.account-disabled" }
+            Outcome.Disabled => ApiProblem.Of(
+                StatusCodes.Status403Forbidden,
+                "auth.account-disabled",
+                "The account is disabled or locked."
             ),
-            _ => TypedResults.Problem(
-                title: "Invalid user name or password.",
-                statusCode: StatusCodes.Status401Unauthorized,
-                extensions: new Dictionary<string, object?>
-                {
-                    ["code"] = "auth.invalid-credentials",
-                }
+            _ => ApiProblem.Of(
+                StatusCodes.Status401Unauthorized,
+                "auth.invalid-credentials",
+                "Invalid user name or password."
             ),
         };
 
@@ -100,21 +109,13 @@ public static class Login
             if (!passwords.Verify(password, admin?.PasswordHash) || admin is null)
                 return new Outcome.InvalidCredentials();
 
-            var token = tokens.Issue(
-                admin.Gid,
-                UserRole.Admin,
-                admin.FullName,
-                email: null,
-                companyId: null
-            );
-            return new Outcome.Success(
-                new Response(
-                    token.Value,
-                    token.ExpiresAt,
+            return SignIn(
+                new CurrentUser(
                     admin.Gid,
                     UserRole.Admin,
                     admin.FullName,
-                    null
+                    Email: null,
+                    CompanyId: null
                 )
             );
         }
@@ -150,23 +151,12 @@ public static class Login
             if (user is not { IsActive: true, IsLocked: false })
                 return new Outcome.Disabled();
 
-            var token = tokens.Issue(
-                user.Gid,
-                user.Role,
-                user.FullName,
-                user.Email,
-                user.CompanyId
-            );
-            return new Outcome.Success(
-                new Response(
-                    token.Value,
-                    token.ExpiresAt,
-                    user.Gid,
-                    user.Role,
-                    user.FullName,
-                    user.CompanyId
-                )
+            return SignIn(
+                new CurrentUser(user.Gid, user.Role, user.FullName, user.Email, user.CompanyId)
             );
         }
+
+        private Outcome.Success SignIn(CurrentUser user) =>
+            new(Response.For(user, tokens.Issue(user)));
     }
 }

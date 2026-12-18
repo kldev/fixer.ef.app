@@ -11,12 +11,17 @@ internal static class Policies
     public const string Technician = nameof(UserRole.Technician);
     public const string Resident = nameof(UserRole.Resident);
 
-    public static AuthorizationBuilder AddRolePolicies(this AuthorizationBuilder builder) =>
-        builder
-            // Every endpoint needs a signed-in user unless it says AllowAnonymous.
-            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
-            .AddPolicy(Admin, p => p.RequireRole(Admin))
-            .AddPolicy(CompanyAdmin, p => p.RequireRole(CompanyAdmin))
-            .AddPolicy(Technician, p => p.RequireRole(Technician))
-            .AddPolicy(Resident, p => p.RequireRole(Resident));
+    extension(AuthorizationBuilder builder)
+    {
+        public void AddRolePolicies() =>
+            builder
+                // Every endpoint needs a signed-in user unless it says AllowAnonymous.
+                .SetFallbackPolicy(
+                    new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build()
+                )
+                .AddPolicy(Admin, p => p.RequireRole(Admin))
+                .AddPolicy(CompanyAdmin, p => p.RequireRole(CompanyAdmin))
+                .AddPolicy(Technician, p => p.RequireRole(Technician))
+                .AddPolicy(Resident, p => p.RequireRole(Resident));
+    }
 }

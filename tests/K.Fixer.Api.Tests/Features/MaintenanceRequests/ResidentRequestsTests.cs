@@ -114,9 +114,16 @@ public sealed class ResidentRequestsTests(ApiFactory api)
         var client = api.ClientFor(neighbour);
 
         // Act
-        var get = await client.GetAsync(ApiEndpoints.MyRequests.ById(requestId));
+        var get = await client.GetAsync(
+            ApiEndpoints.MyRequests.ById(requestId),
+            TestContext.Current.CancellationToken
+        );
         var edit = await client.PutJsonAsync(ApiEndpoints.MyRequests.ById(requestId), NewReport());
-        var withdraw = await client.PostAsync(ApiEndpoints.MyRequests.WithdrawOf(requestId), null);
+        var withdraw = await client.PostAsync(
+            ApiEndpoints.MyRequests.WithdrawOf(requestId),
+            null,
+            TestContext.Current.CancellationToken
+        );
         var list = await client.GetJsonAsync<PageResponse<ResidentRequestResponse>>(
             ApiEndpoints.MyRequests.List
         );
@@ -135,8 +142,16 @@ public sealed class ResidentRequestsTests(ApiFactory api)
         var client = api.ClientFor(company.Resident);
 
         // Act
-        var response = await client.PostAsync(ApiEndpoints.MyRequests.WithdrawOf(requestId), null);
-        var again = await client.PostAsync(ApiEndpoints.MyRequests.WithdrawOf(requestId), null);
+        var response = await client.PostAsync(
+            ApiEndpoints.MyRequests.WithdrawOf(requestId),
+            null,
+            TestContext.Current.CancellationToken
+        );
+        var again = await client.PostAsync(
+            ApiEndpoints.MyRequests.WithdrawOf(requestId),
+            null,
+            TestContext.Current.CancellationToken
+        );
 
         // Assert
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);

@@ -59,13 +59,11 @@ public sealed class ChangelogTests
 
         // Assert
         Assert.Equal(migrations, included);
-        Assert.All(
-            migrations,
-            m =>
-                Assert.True(
-                    File.Exists(Path.Combine(ChangelogDir, "migrations", m + ".sql")),
-                    $"No changeset for {m}: scripts/migration-sql.sh"
-                )
+        Assert.All(migrations, m =>
+            Assert.True(
+                File.Exists(Path.Combine(ChangelogDir, "migrations", m + ".sql")),
+                $"No changeset for {m}: scripts/migration-sql.sh"
+            )
         );
     }
 

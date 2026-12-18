@@ -57,14 +57,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         });
     }
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         await _database.StartAsync();
         // What K.Fixer.Seed adds before the API starts in a deployment (no showcase data).
         await InDbAsync(db => ReferenceDataSeeder.SeedAsync(db, CancellationToken.None));
     }
 
-    public new async Task DisposeAsync()
+    public override async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
         await _database.DisposeAsync();
